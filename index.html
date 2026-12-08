@@ -710,20 +710,41 @@ async function exportGif(){
       if(trans) for(let p=0;p<d.length;p+=4){ if(d[p+3] < 128){ d[p]=d[p+1]=d[p+2]=d[p+3]=0; } else d[p+3]=255; }
       return d;
     };
-    /* pass 2: sample a spread of frames for the palette */
-    const picks = [...new Set(Array.from({length:Math.min(N,10)}, (_,j)=>Math.floor(j*N/Math.min(N,10))))];
-    const sample = new Uint8ClampedArray(picks.length*ow*oh*4);
-    for(let j=0;j<picks.length;j++){ sample.set(frame(picks[j]), j*ow*oh*4); }
-    const fmt = trans ? 'rgba4444' : 'rgb565';
-    const palette = quantize(sample, trans ? 255 : 256, trans ? {format:fmt, oneBitAlpha:true} : {format:fmt});
-    let ti = -1;
-    if(trans){ ti = palette.findIndex(p=>p[3]===0); if(ti < 0){ palette.push([0,0,0,0]); ti = palette.length-1; } }
-    /* pass 3: encode */
-    const enc = GIFEncoder();
+    /* pass 2: palette from every frame (thinned pixels), so drifting colours all get entries; colour only, at full precision */
+    const px = ow*oh, stride = Math.max(1, Math.ceil(N*px/1.5e6));
+    const pick = [];
     for(let i=0;i<N;i++){
-      const idx = applyPalette(frame(i), palette, fmt);
+      const d = frame(i);
+      for(let p=(i*7)%stride; p<px; p+=stride) if(!trans || d[p*4+3]) pick.push(d[p*4], d[p*4+1], d[p*4+2]);
+      if(i%5===0){ toast(`Making GIF… ${30 + Math.round(i/N*30)}%`, true); await tick(); }
+    }
+    const sample = new Uint8ClampedArray(Math.max(4, pick.length/3*4));
+    for(let s=0,t=0; s<pick.length; s+=3, t+=4){ sample[t]=pick[s]; sample[t+1]=pick[s+1]; sample[t+2]=pick[s+2]; sample[t+3]=255; }
+    const pal = quantize(sample, trans ? 255 : 256, {format:'rgb565'});
+    const ti = trans ? pal.length : -1, palette = trans ? [...pal, [0,0,0]] : pal;
+    /* map a frame to palette indices, keeping last frame's choice where it is still about as close:
+       stops pixels hopping between two near-equal colours every frame, which is what reads as flicker */
+    const HOLD = 150;
+    const map = (d, prev) => {
+      const idx = applyPalette(d, pal, 'rgb565');
+      for(let p=0;p<px;p++){
+        if(trans && !d[p*4+3]){ idx[p] = ti; continue; }
+        if(!prev) continue;
+        const a = prev[p], b = idx[p];
+        if(a === b || a === ti) continue;
+        const r = d[p*4], g = d[p*4+1], bl = d[p*4+2], A = pal[a], B = pal[b];
+        const da = (r-A[0])**2 + (g-A[1])**2 + (bl-A[2])**2, db = (r-B[0])**2 + (g-B[1])**2 + (bl-B[2])**2;
+        if(da <= db + HOLD) idx[p] = a;
+      }
+      return idx;
+    };
+    /* pass 3: encode, seeded with the last frame so the loop point matches too */
+    const enc = GIFEncoder();
+    let prev = map(frame(N-1), null);
+    for(let i=0;i<N;i++){
+      const idx = prev = map(frame(i), prev);
       enc.writeFrame(idx, ow, oh, trans ? {palette:i?undefined:palette, delay:1000/fps, transparent:true, transparentIndex:ti, dispose:2} : {palette:i?undefined:palette, delay:1000/fps});
-      if(i%3===0){ toast(`Making GIF… ${30 + Math.round(i/N*70)}%`, true); await tick(); }
+      if(i%3===0){ toast(`Making GIF… ${60 + Math.round(i/N*40)}%`, true); await tick(); }
     }
     enc.finish();
     const blob = new Blob([enc.bytes()], {type:'image/gif'});
