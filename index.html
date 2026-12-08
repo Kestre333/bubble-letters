@@ -4,10 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bubble Letters</title>
+<meta name="claude:search" content="A bubble letter maker that turns typed text into shiny, puffy 3D balloon lettering on a coloured card. Pick a font, colours, outline, shadow and light direction, then download a PNG. An optional Motion panel animates the letters with slow oscillators (puff, bob, sway, tilt, light swing, colour drift) and saves a seamlessly looping animated GIF.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Baloo+2:wght@800&family=Titan+One&family=Lilita+One&family=Chewy&family=Luckiest+Guy&family=Sniglet:wght@800&family=Coiny&family=Rubik:wght@900&family=Modak&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
+/* VOICE occasion: a playful sticker-maker toy, bright but tidy
+   IDEA a sticker sheet: balloon letters on a printed colour card
+   PICTURE the live 3D balloon lettering, large, reacting to every control
+   COLOUR white page, plum ink, candy pink accent; the stage card takes the chosen background
+   TYPE Fredoka display + Nunito text
+   LAYOUT laptop: stage left with the text box above, controls column right; phone: title, sticky stage, controls */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#140e1d);--ink:light-dark(#22163a,#f4effc);--soft:light-dark(#6b5f80,#b9aecb);--panel:light-dark(#f7f1ff,#1f1630);--line:light-dark(#e4d9f3,#352a49);--acc:#ff3d8b;--acc2:light-dark(#7c3aed,#b794ff)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
@@ -22,8 +29,8 @@ h1{font:700 clamp(32px,5vw,48px)/1.05 Fredoka,Nunito,sans-serif;letter-spacing:-
 textarea,select,input[type=text]{font:600 16px/1.3 Nunito,sans-serif;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:10px 14px}
 textarea{flex:1;resize:none;height:50px;min-height:50px}
 select{height:50px;cursor:pointer}
-textarea:focus-visible,select:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.stage{position:relative;border-radius:24px;overflow:hidden;height:clamp(300px,58vh,560px);background:#ffe14d;box-shadow:inset 0 0 0 2px rgba(0,0,0,.06);touch-action:pan-y;cursor:grab}
+textarea:focus-visible,select:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.stage{position:relative;border-radius:24px;overflow:hidden;height:clamp(240px,min(58vh,100vh - 190px),560px);background:#ffe14d;box-shadow:inset 0 0 0 2px rgba(0,0,0,.06);touch-action:pan-y;cursor:grab}
 .stage.dragging{cursor:grabbing}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .stage.checker{background-color:#fff;background-image:conic-gradient(#e9e9ee 25%,#fff 0 50%,#e9e9ee 0 75%,#fff 0);background-size:22px 22px}
@@ -32,8 +39,12 @@ textarea:focus-visible,select:focus-visible,button:focus-visible,input:focus-vis
 .actions{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:14px}
 button{font:800 16px Nunito,sans-serif;border:0;border-radius:14px;min-height:44px;padding:0 18px;cursor:pointer;background:var(--panel);color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
 button:hover{box-shadow:inset 0 0 0 2px var(--acc2)}
+button:disabled{opacity:.5;cursor:progress}
 button.primary{background:var(--acc);color:#fff;box-shadow:0 4px 0 #c01f63}
 button.primary:active{transform:translateY(2px);box-shadow:0 2px 0 #c01f63}
+button.second{background:var(--acc2);color:#fff;box-shadow:0 4px 0 light-dark(#4c1d95,#6d4bb8)}
+button.second:active{transform:translateY(2px);box-shadow:0 2px 0 light-dark(#4c1d95,#6d4bb8)}
+button[hidden]{display:none}
 .check{display:flex;align-items:center;gap:8px;font-weight:600;min-height:44px;cursor:pointer}
 .check input{width:20px;height:20px;accent-color:var(--acc)}
 .toast{font-weight:600;color:var(--soft);font-size:14px}
@@ -68,15 +79,30 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:12px}
 .seg button{min-height:40px;padding:0 6px;font-size:14px;background:var(--bg)}
 .seg button[aria-pressed=true]{background:var(--acc2);color:#fff;box-shadow:none}
-@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}.panel{order:2}}
+.motion summary{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;list-style:none}
+.motion summary::-webkit-details-marker{display:none}
+.motion summary h2{margin:0}
+.motion summary::after{content:"";margin-left:auto;width:10px;height:10px;border:solid var(--soft);border-width:0 3px 3px 0;transform:rotate(45deg);transition:transform .2s}
+.motion[open] summary::after{transform:rotate(-135deg)}
+.tag{font-size:13px;font-weight:700;color:var(--soft);background:var(--bg);border-radius:99px;padding:2px 10px}
+.note{font-size:14px;color:var(--soft);margin:4px 0 6px}
+#mbody[hidden]{display:none}
+#mbody .presets{margin:4px 0 12px}
+.sub{font:700 15px Nunito,sans-serif;margin:6px 0 6px}
+.mrow{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}
+.mrow button,.mrow select{flex:1;min-height:44px;height:44px;font-size:14px}
+.mrow button{background:var(--bg)}
+/* wide: the whole left column rides along while the controls scroll; narrower: the picture pins to the top */
+@media(min-width:901px){.app>section{position:sticky;top:16px}}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr);row-gap:12px}.app>section{display:contents}.textrow{margin:0}.actions{margin:0 0 12px}.panel{order:2}.stage{position:sticky;top:0;z-index:5;height:clamp(240px,45vh,420px);box-shadow:inset 0 0 0 2px rgba(0,0,0,.06),0 8px 18px -10px rgba(0,0,0,.35)}}
 @media(max-width:600px){.stage{height:260px;position:sticky;top:0;z-index:5;border-radius:0 0 20px 20px;margin-inline:calc(-1*max(4vw,16px))}.lede{margin-bottom:14px}.textrow{flex-wrap:wrap}textarea{flex-basis:100%}select{flex:1}}
-@media(prefers-reduced-motion:reduce){button.primary:active{transform:none}}
+@media(prefers-reduced-motion:reduce){button.primary:active,button.second:active{transform:none}.motion summary::after{transition:none}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>Bubble Letters</h1>
-  <p class="lede">Type something and puff it up. Drag the picture to tilt it, then save it as a PNG.</p>
+  <p class="lede">Type something and puff it up. Drag the picture to tilt it, then save it as a PNG, or switch on Motion for a looping GIF.</p>
   <div class="app">
     <section>
       <div class="textrow">
@@ -100,6 +126,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
       </div>
       <div class="actions">
         <button class="primary" id="save" type="button">Download PNG</button>
+        <button class="second" id="saveGif" type="button" hidden>Download GIF</button>
         <label class="check"><input type="checkbox" id="transparent"> Transparent background</label>
         <span class="toast" id="toast" role="status"></span>
       </div>
@@ -134,6 +161,31 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
         </div>
       </div>
       <div class="group">
+        <details class="motion" id="motion">
+          <summary><h2>Motion</h2><span class="tag">optional</span></summary>
+          <p class="note">Leave this off for still letters. Switch it on to make the letters move on slow, looping waves and save an animated GIF.</p>
+          <label class="check"><input type="checkbox" id="anim"> Animate the letters</label>
+          <div id="mbody">
+            <div class="presets" id="mpresets"></div>
+            <p class="sub">Wave shape</p>
+            <div class="seg" id="wave">
+              <button type="button" data-w="smooth">Smooth</button>
+              <button type="button" data-w="bounce">Bounce</button>
+              <button type="button" data-w="zigzag">Zigzag</button>
+            </div>
+            <div id="msliders"></div>
+            <div class="mrow">
+              <button type="button" id="play">Pause preview</button>
+              <select id="gifsize" aria-label="GIF size">
+                <option value="480">GIF small · 480px</option>
+                <option value="800">GIF large · 800px</option>
+              </select>
+            </div>
+            <p class="note">GIFs have 256 colours, so Flat colours gives the cleanest result. Transparent GIFs have harder edges and drop the soft shadow.</p>
+          </div>
+        </details>
+      </div>
+      <div class="group">
         <button type="button" id="reset">Reset all settings</button>
       </div>
     </aside>
@@ -154,6 +206,30 @@ const SLIDERS = [
   {k:'outline',l:'Outline',min:0,max:24,v:9,u:''},
   {k:'shadow',l:'Shadow',min:0,max:100,v:45,u:'%'}
 ];
+/* motion: each amount is how far one oscillator pushes the letters; speed, ripple and loop shape all of them */
+const MSLIDERS = [
+  {k:'puffA',l:'Puff',min:0,max:100,v:40,u:'%'},
+  {k:'bobA',l:'Bob',min:0,max:100,v:20,u:'%'},
+  {k:'swayA',l:'Sway',min:0,max:100,v:0,u:'%'},
+  {k:'tiltA',l:'Tilt',min:0,max:100,v:0,u:'%'},
+  {k:'lightA',l:'Light swing',min:0,max:100,v:0,u:'%'},
+  {k:'hueA',l:'Colour drift',min:0,max:100,v:0,u:'%'},
+  {k:'mSpeed',l:'Beats per loop',min:1,max:4,v:1,u:''},
+  {k:'mRipple',l:'Ripple across letters',min:0,max:100,v:40,u:'%'},
+  {k:'mLoop',l:'Loop length',min:1,max:6,step:.5,v:2.5,u:' s'}
+];
+const MPRESETS = [
+  {n:'Breathe',mWave:'smooth',puffA:45,bobA:0,swayA:0,tiltA:0,lightA:15,hueA:0,mSpeed:1,mRipple:30,mLoop:2.5},
+  {n:'Float',mWave:'smooth',puffA:10,bobA:55,swayA:30,tiltA:25,lightA:0,hueA:0,mSpeed:1,mRipple:70,mLoop:3},
+  {n:'Jelly',mWave:'bounce',puffA:40,bobA:35,swayA:45,tiltA:0,lightA:0,hueA:0,mSpeed:2,mRipple:35,mLoop:2},
+  {n:'Party',mWave:'zigzag',puffA:20,bobA:40,swayA:20,tiltA:15,lightA:100,hueA:100,mSpeed:2,mRipple:100,mLoop:3}
+];
+const TAU = Math.PI*2;
+const WAVES = {
+  smooth: x => Math.sin(TAU*x),
+  bounce: x => 2*Math.abs(Math.sin(Math.PI*x)) - 1,
+  zigzag: x => 1 - 4*Math.abs((((x+.25)%1)+1)%1 - .5)
+};
 const PRESETS = [
   {n:'Bubblegum',mode:'solid',c1:'#ff4fa3',c2:'#ffb3d9',oc:'#5a1145',bg:'#ffe14d'},
   {n:'Ocean',mode:'fade',c1:'#1fa8ff',c2:'#19e3b1',oc:'#0b2e59',bg:'#fff1d6'},
@@ -161,28 +237,37 @@ const PRESETS = [
   {n:'Grape soda',mode:'fade',c1:'#8f5bff',c2:'#ff5fd2',oc:'#250b4a',bg:'#c9f6ff'},
   {n:'Rainbow',mode:'rainbow',c1:'#ff4fa3',c2:'#ffb3d9',oc:'#22163a',bg:'#ffffff'}
 ];
-const DEF = {rev:2,text:'Pop!',font:0,...Object.fromEntries(SLIDERS.map(s=>[s.k,s.v])),...PRESETS[0],transparent:false,flat:false,sc:'#ffffff',lx:-.55,ly:.6};
+const DEF = {rev:2,text:'Pop!',font:0,...Object.fromEntries(SLIDERS.map(s=>[s.k,s.v])),...PRESETS[0],transparent:false,flat:false,sc:'#ffffff',lx:-.55,ly:.6,
+  anim:false,mWave:'smooth',...Object.fromEntries(MSLIDERS.map(s=>[s.k,s.v])),gifSize:480};
 delete DEF.n;
 let S = {...DEF};
 try{ Object.assign(S, JSON.parse(localStorage.getItem('bubble-letters')||'{}')); }catch(e){}
 if(S.rev !== 2){ S.wobble = 0; S.bulge = 100; S.rev = 2; }
-for(const sl of SLIDERS){ const v = +S[sl.k]; S[sl.k] = isFinite(v) ? Math.max(sl.min, Math.min(sl.max, v)) : sl.v; }
+for(const sl of [...SLIDERS, ...MSLIDERS]){ const v = +S[sl.k]; S[sl.k] = isFinite(v) ? Math.max(sl.min, Math.min(sl.max, v)) : sl.v; }
+if(!WAVES[S.mWave]) S.mWave = 'smooth';
+S.anim = !!S.anim; S.gifSize = +S.gifSize === 800 ? 800 : 480;
 const store = () => { try{ localStorage.setItem('bubble-letters', JSON.stringify(S)); }catch(e){} };
 
 /* ---------- controls ---------- */
-$('sliders').insertAdjacentHTML('beforeend', SLIDERS.map(s=>`<div class="ctl"><label for="s-${s.k}">${s.l}<output id="o-${s.k}"></output></label><input type="range" id="s-${s.k}" min="${s.min}" max="${s.max}" value="${s.v}"></div>`).join(''));
+const sliderHTML = s => `<div class="ctl"><label for="s-${s.k}">${s.l}<output id="o-${s.k}"></output></label><input type="range" id="s-${s.k}" min="${s.min}" max="${s.max}" step="${s.step||1}" value="${s.v}"></div>`;
+$('sliders').insertAdjacentHTML('beforeend', SLIDERS.map(sliderHTML).join(''));
+$('msliders').innerHTML = MSLIDERS.map((s,i)=>(i===6?'<p class="sub">Timing</p>':'')+sliderHTML(s)).join('');
 $('presets').innerHTML = PRESETS.map((p,i)=>`<button type="button" data-i="${i}"><span class="sw" style="background:${p.mode==='rainbow'?'conic-gradient(#ff4f6a,#ffd21f,#3ddc84,#1fa8ff,#a35bff,#ff4f6a)':`linear-gradient(135deg,${p.c1} 50%,${p.c2} 0)`}"></span>${p.n}</button>`).join('');
+$('mpresets').innerHTML = MPRESETS.map((p,i)=>`<button type="button" data-i="${i}">${p.n}</button>`).join('');
 const paintRange = el => el.style.setProperty('--p', ((el.value-el.min)/(el.max-el.min)*100)+'%');
 function syncUI(){
   $('txt').value = S.text; $('font').value = S.font;
-  for(const s of SLIDERS){ const el=$('s-'+s.k); el.value=S[s.k]; paintRange(el); $('o-'+s.k).textContent = S[s.k]+s.u; }
+  for(const s of [...SLIDERS, ...MSLIDERS]){ const el=$('s-'+s.k); el.value=S[s.k]; paintRange(el); $('o-'+s.k).textContent = S[s.k]+s.u; }
   for(const k of ['c1','c2','oc','bg','sc']) $(k).value = S[k];
   $('flat').checked = S.flat; $('scw').hidden = !S.flat;
   $('s-shadow').disabled = S.flat; $('s-shadow').closest('.ctl').classList.toggle('off', S.flat);
   for(const b of $('mode').children) b.setAttribute('aria-pressed', b.dataset.m===S.mode);
+  for(const b of $('wave').children) b.setAttribute('aria-pressed', b.dataset.w===S.mWave);
   $('c1w').classList.toggle('off', S.mode==='rainbow');
   $('c2w').classList.toggle('off', S.mode!=='fade');
   $('transparent').checked = S.transparent;
+  $('anim').checked = S.anim; $('mbody').hidden = !S.anim; $('saveGif').hidden = !S.anim;
+  $('gifsize').value = S.gifSize;
   $('sun').style.left = (50 + S.lx*41) + '%'; $('sun').style.top = (50 - S.ly*41) + '%';
   $('pad').style.setProperty('--hx', (50 + S.lx*28) + '%'); $('pad').style.setProperty('--hy', (50 - S.ly*28) + '%');
   $('pad').setAttribute('aria-valuetext', (S.ly>.3?'top ':S.ly<-.3?'bottom ':'') + (S.lx>.3?'right':S.lx<-.3?'left':'centre'));
@@ -190,9 +275,10 @@ function syncUI(){
   $('stage').classList.toggle('checker', S.transparent);
 }
 syncUI();
+if(S.anim) $('motion').open = true;
 
 let toastT;
-const toast = m => { $('toast').textContent = m; clearTimeout(toastT); toastT = setTimeout(()=>$('toast').textContent='', 4000); };
+const toast = (m, keep) => { $('toast').textContent = m; clearTimeout(toastT); if(!keep) toastT = setTimeout(()=>$('toast').textContent='', 5000); };
 
 if(!window.THREE){ $('status').textContent = 'The 3D library could not load. Check your connection and reload.'; }
 else {
@@ -213,7 +299,9 @@ const key = new T.DirectionalLight(0xffffff, 1.1); key.position.set(-3, 5, 6); s
 scene.add(new T.HemisphereLight(0xffffff, 0x8888aa, 0.35));
 const root = new T.Group(); root.scale.setScalar(SCALE); scene.add(root);
 
+/* shared uniforms drive the inflation in the shader, so most sliders never rebuild geometry */
 const U = {uDil:{value:0}, uR:{value:40}, uK:{value:1}, uOw:{value:8}, uBlur:{value:8}, uSoft:{value:20}, uBulge:{value:.3}, uFlat:{value:0}, uGl:{value:.96}, uShine:{value:new T.Color(1,1,1)}, uL:{value:new T.Vector3(0,0,1)}};
+/* press: squeeze the part of a letter past a seam back against it, and bulge the squeezed material up and down */
 const VHEAD = `uniform float uDil,uR,uK,uOw,uSoft,uBulge,uSL,uSR,uPL,uPR;attribute float sd;attribute vec2 grd;varying float vS;varying float vD;varying float vC;
 vec3 pressXY(vec2 p,out float dxs,out float crease){
   float x=p.x;dxs=1.0;
@@ -359,6 +447,7 @@ async function build(){
   $('status').textContent = '';
   applyLook(); layout(); fit();
 }
+/* each letter's left/right edge per row, at the outer edge of its outline */
 function profile(L, th){
   const k = th.toFixed(1);
   if(L.prof[k]) return L.prof[k];
@@ -411,7 +500,14 @@ function seams(){
 }
 function applyWobble(){
   const w = S.wobble/100;
-  for(const L of letters) if(!L.space){ L.pivot.rotation.z = L.r1*w*.22; L.baseY = L.pivot.position.y = L.y0 + L.r2*w*14; }
+  for(const L of letters) if(!L.space){ L.baseRot = L.pivot.rotation.z = L.r1*w*.22; L.baseY = L.pivot.position.y = L.y0 + L.r2*w*14; }
+}
+/* the key light, the flat-shine direction and every drop shadow follow one light direction */
+function aimLight(lx, ly){
+  const sw = S.shadow/100;
+  for(const L of letters) if(!L.space) L.shadow.position.set(-L.adv/2 - lx*(16*sw + 3), -F*.35 - ly*(16*sw + 3), 0);
+  key.position.set(lx*6, ly*6, 3.2);
+  U.uL.value.copy(key.position).normalize();
 }
 function applyLook(){
   const b = S.bubble/100, sh = S.shine/100, sw = S.shadow/100;
@@ -428,15 +524,15 @@ function applyLook(){
     if(S.mode==='rainbow') m.color.setHSL((i/Math.max(n,1)*.85 + .95) % 1, .9, .58);
     else if(S.mode==='fade') m.color.copy(c1).lerp(c2, t);
     else m.color.copy(c1);
+    L.hsl = m.color.getHSL({h:0,s:0,l:0});
     m.color.convertSRGBToLinear();
+    L.baseCol = m.color.clone();
     m.roughness = .62 - .4*sh; m.clearcoat = sh; m.clearcoatRoughness = .5 - .45*sh; m.envMapIntensity = .5 + 1.1*sh;
-    L.shadow.position.set(-L.adv/2 - S.lx*(16*sw + 3), -F*.35 - S.ly*(16*sw + 3), 0);
     L.shadow.visible = sw > 0 && !S.flat;
     L.outline.material.color.copy(oc); L.shadow.material.opacity = .5*sw;
   });
   seams();
-  key.position.set(S.lx*6, S.ly*6, 3.2);
-  U.uL.value.copy(key.position).normalize();
+  aimLight(S.lx, S.ly);
   U.uFlat.value = S.flat ? 1 : 0; U.uGl.value = .992 - .07*sh;
   U.uShine.value.set(S.sc).convertSRGBToLinear();
 }
@@ -445,7 +541,8 @@ function fit(){
   const W = stage.clientWidth, H = stage.clientHeight;
   renderer.setSize(W, H, false);
   camera.aspect = W/H;
-  const ex = U.uDil.value + U.uOw.value + 20 + 30*U.uBulge.value;
+  const mo = S.anim ? S.bobA/100*F*.14 + S.puffA/100*F*.12 + S.tiltA/100*F*.1 : 0;
+  const ex = U.uDil.value + U.uOw.value + 20 + 30*U.uBulge.value + mo;
   const bw = (Math.max(F, ...lineW.filter(x=>x!=null)) + 2*ex) * SCALE;
   const nl = Math.max(1, lineW.length), bh = ((nl-1)*F*1.12 + F*1.05 + 2*ex + 28*S.wobble/100) * SCALE;
   const t = Math.tan(T.MathUtils.degToRad(camera.fov/2));
@@ -457,12 +554,37 @@ function fit(){
 }
 const ro = new ResizeObserver(fit); ro.observe(stage);
 
-/* ---------- render ---------- */
+/* ---------- motion: low-frequency oscillators, all locked to one loop so a GIF repeats seamlessly ---------- */
+let phase = 0;
+const tmpCol = new T.Color();
+function animate(){
+  const vis = letters.filter(L=>!L.space), n = Math.max(vis.length, 1);
+  const on = S.anim, wv = WAVES[S.mWave], c = S.mSpeed, P = phase;
+  const tilt = on ? S.tiltA/100 : 0;
+  root.rotation.set(rotX + tilt*.16*wv(c*P + .25), rotY + tilt*.4*wv(c*P), 0);
+  vis.forEach((L,i) => {
+    const q = c*P - S.mRipple/100*i/n;
+    const m = L.body.material;
+    if(!on){
+      L.pivot.position.y = L.baseY; L.pivot.rotation.z = L.baseRot; L.pivot.scale.setScalar(1);
+      m.color.copy(L.baseCol);
+      return;
+    }
+    L.pivot.position.y = L.baseY + S.bobA/100*F*.14*wv(q);
+    L.pivot.rotation.z = L.baseRot + S.swayA/100*.28*wv(q + .25);
+    L.pivot.scale.setScalar(1 + S.puffA/100*.12*wv(q + .5));
+    if(S.hueA > 0){ tmpCol.setHSL(((L.hsl.h + S.hueA/100*.5*wv(q)) % 1 + 1) % 1, Math.max(L.hsl.s, .55), L.hsl.l); m.color.copy(tmpCol.convertSRGBToLinear()); }
+    else m.color.copy(L.baseCol);
+  });
+  const ang = on ? S.lightA/100*Math.PI*wv(c*P) : 0, ca = Math.cos(ang), sa = Math.sin(ang);
+  aimLight(S.lx*ca - S.ly*sa, S.lx*sa + S.ly*ca);
+}
+
+/* ---------- render: shadows first, then each letter painted over the last like stacked balloons ---------- */
 let rotX = 0, rotY = 0, tx = 0, ty = 0;
-function draw(time){
+function draw(){
   const vis = letters.filter(L=>!L.space);
-  rotX += (tx-rotX)*.15; rotY += (ty-rotY)*.15;
-  root.rotation.set(rotX, rotY, 0);
+  animate();
   renderer.clear(true,true,true);
   for(const L of vis){ L.shadow.visible = S.shadow>0 && !S.flat; L.outline.visible = false; L.body.visible = false; }
   renderer.render(scene, camera);
@@ -474,8 +596,19 @@ function draw(time){
     L.outline.visible = false; L.body.visible = false;
   }
 }
-function loop(time){ draw(time); requestAnimationFrame(loop); }
+let exporting = false, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches, last = performance.now();
+function loop(now){
+  const dt = Math.min(.1, (now - last)/1000); last = now;
+  if(!exporting){
+    if(S.anim && playing) phase = (phase + dt/S.mLoop) % 1;
+    rotX += (tx-rotX)*.15; rotY += (ty-rotY)*.15;
+    draw();
+  }
+  requestAnimationFrame(loop);
+}
 requestAnimationFrame(loop);
+const syncPlay = () => { $('play').textContent = playing ? 'Pause preview' : 'Play preview'; };
+syncPlay();
 
 /* drag to tilt */
 let drag = null;
@@ -490,19 +623,36 @@ stage.addEventListener('pointerup', endDrag); stage.addEventListener('pointercan
 stage.addEventListener('dblclick', () => { tx = ty = 0; });
 
 /* ---------- export ---------- */
+const dlP = window.claude && window.claude.use ? window.claude.use('downloads').catch(()=>null) : Promise.resolve(null);
+const baseName = () => S.text.replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'').toLowerCase() || 'bubble';
+async function saveBlob(blob, name, extra){
+  const dl = await dlP;
+  if(dl){
+    try{ await dl.save({filename:name, data:blob}); toast('Saved ' + name + (extra||'')); }
+    catch(e){ toast(e && e.code==='declined' ? 'Download cancelled.' : 'Downloading isn’t available in this view.'); }
+  } else if(!window.claude){
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+    toast('Saved ' + name + (extra||''));
+  } else toast('Downloading isn’t available in this view.');
+}
+function bounds(a, w, h){
+  let x0=w, y0=h, x1=-1, y1=-1;
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++) if(a[(y*w+x)*4+3] > 8){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
+  return x1 < 0 ? null : [x0,y0,x1,y1];
+}
 async function exportBlob(){
   const W = stage.clientWidth, H = stage.clientHeight, pr = Math.max(2, Math.min(devicePixelRatio||1, 3));
   const old = renderer.getPixelRatio();
   renderer.setPixelRatio(pr); renderer.setSize(W, H, false);
-  draw(performance.now());
+  draw();
   const src = renderer.domElement, w = src.width, h = src.height;
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d'); g.drawImage(src, 0, 0);
   renderer.setPixelRatio(old); renderer.setSize(W, H, false);
-  const a = g.getImageData(0,0,w,h).data;
-  let x0=w, y0=h, x1=-1, y1=-1;
-  for(let y=0;y<h;y++) for(let x=0;x<w;x++) if(a[(y*w+x)*4+3] > 8){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
-  if(x1 < 0) return null;
+  const bb = bounds(g.getImageData(0,0,w,h).data, w, h);
+  if(!bb) return null;
+  let [x0,y0,x1,y1] = bb;
   const m = Math.round(28*pr); x0=Math.max(0,x0-m); y0=Math.max(0,y0-m); x1=Math.min(w-1,x1+m); y1=Math.min(h-1,y1+m);
   const out = document.createElement('canvas'); out.width = x1-x0+1; out.height = y1-y0+1;
   const o = out.getContext('2d');
@@ -513,13 +663,81 @@ async function exportBlob(){
 $('save').addEventListener('click', async () => {
   const blob = await exportBlob();
   if(!blob){ toast('Type some letters first.'); return; }
-  const name = (S.text.replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'').toLowerCase() || 'bubble') + '-bubble-letters.png';
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = name;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
-  toast('Saved ' + name);
+  saveBlob(blob, baseName() + '-bubble-letters.png');
 });
+
+/* GIF: render every frame of one loop, crop to the area the motion covers, one shared 256-colour palette */
+let gifLib = null;
+const tick = () => new Promise(r => setTimeout(r, 0));
+async function exportGif(){
+  if(!letters.some(L=>!L.space)){ toast('Type some letters first.'); return; }
+  toast('Making GIF…', true);
+  try{ gifLib ||= await import('https://cdn.jsdelivr.net/npm/gifenc@1.0.3/dist/gifenc.esm.js'); }
+  catch(e){ toast('The GIF maker could not load. Check your connection and try again.'); return; }
+  const {GIFEncoder, quantize, applyPalette} = gifLib;
+  const fps = 25, N = Math.max(2, Math.round(S.mLoop*fps)), target = S.gifSize, trans = S.transparent;
+  const W = stage.clientWidth, H = stage.clientHeight, old = renderer.getPixelRatio(), keep = phase;
+  const pr = Math.min(2, Math.max(1, target*1.4/W));
+  exporting = true; rotX = tx; rotY = ty;
+  $('saveGif').disabled = $('save').disabled = true;
+  try{
+    renderer.setPixelRatio(pr); renderer.setSize(W, H, false);
+    const src = renderer.domElement, w = src.width, h = src.height;
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d', {willReadFrequently:true});
+    const render = i => { phase = i/N; draw(); g.clearRect(0,0,w,h); g.drawImage(src, 0, 0); };
+    /* pass 1: the box every frame fits in */
+    let bx0=w, by0=h, bx1=-1, by1=-1;
+    for(let i=0;i<N;i++){
+      render(i);
+      const bb = bounds(g.getImageData(0,0,w,h).data, w, h);
+      if(bb){ bx0=Math.min(bx0,bb[0]); by0=Math.min(by0,bb[1]); bx1=Math.max(bx1,bb[2]); by1=Math.max(by1,bb[3]); }
+      if(i%5===0){ toast(`Making GIF… ${Math.round(i/N*30)}%`, true); await tick(); }
+    }
+    if(bx1 < 0){ toast('Type some letters first.'); return; }
+    const m = Math.round(24*pr);
+    bx0=Math.max(0,bx0-m); by0=Math.max(0,by0-m); bx1=Math.min(w-1,bx1+m); by1=Math.min(h-1,by1+m);
+    const cw = bx1-bx0+1, ch = by1-by0+1, k = Math.min(1, target/Math.max(cw,ch));
+    const ow = Math.max(1, Math.round(cw*k)), oh = Math.max(1, Math.round(ch*k));
+    const out = document.createElement('canvas'); out.width = ow; out.height = oh;
+    const o = out.getContext('2d', {willReadFrequently:true});
+    const frame = i => {
+      render(i);
+      o.clearRect(0,0,ow,oh);
+      if(!trans){ o.fillStyle = S.bg; o.fillRect(0,0,ow,oh); }
+      o.drawImage(c, bx0, by0, cw, ch, 0, 0, ow, oh);
+      const d = o.getImageData(0,0,ow,oh).data;
+      if(trans) for(let p=0;p<d.length;p+=4){ if(d[p+3] < 128){ d[p]=d[p+1]=d[p+2]=d[p+3]=0; } else d[p+3]=255; }
+      return d;
+    };
+    /* pass 2: sample a spread of frames for the palette */
+    const picks = [...new Set(Array.from({length:Math.min(N,10)}, (_,j)=>Math.floor(j*N/Math.min(N,10))))];
+    const sample = new Uint8ClampedArray(picks.length*ow*oh*4);
+    for(let j=0;j<picks.length;j++){ sample.set(frame(picks[j]), j*ow*oh*4); }
+    const fmt = trans ? 'rgba4444' : 'rgb565';
+    const palette = quantize(sample, trans ? 255 : 256, trans ? {format:fmt, oneBitAlpha:true} : {format:fmt});
+    let ti = -1;
+    if(trans){ ti = palette.findIndex(p=>p[3]===0); if(ti < 0){ palette.push([0,0,0,0]); ti = palette.length-1; } }
+    /* pass 3: encode */
+    const enc = GIFEncoder();
+    for(let i=0;i<N;i++){
+      const idx = applyPalette(frame(i), palette, fmt);
+      enc.writeFrame(idx, ow, oh, trans ? {palette:i?undefined:palette, delay:1000/fps, transparent:true, transparentIndex:ti, dispose:2} : {palette:i?undefined:palette, delay:1000/fps});
+      if(i%3===0){ toast(`Making GIF… ${30 + Math.round(i/N*70)}%`, true); await tick(); }
+    }
+    enc.finish();
+    const blob = new Blob([enc.bytes()], {type:'image/gif'});
+    const kb = Math.round(blob.size/1024);
+    await saveBlob(blob, baseName() + '-bubble-letters.gif', ` (${kb > 1024 ? (kb/1024).toFixed(1)+' MB' : kb+' KB'})`);
+  }catch(e){
+    console.error(e); toast('Something went wrong making the GIF.');
+  }finally{
+    renderer.setPixelRatio(old); renderer.setSize(W, H, false);
+    phase = keep; exporting = false;
+    $('saveGif').disabled = $('save').disabled = false;
+  }
+}
+$('saveGif').addEventListener('click', exportGif);
 
 /* ---------- wiring ---------- */
 let tBuild;
@@ -531,6 +749,14 @@ for(const s of SLIDERS) $('s-'+s.k).addEventListener('input', e => {
   S[s.k] = +e.target.value; paintRange(e.target); $('o-'+s.k).textContent = S[s.k]+s.u; store();
   if(s.k==='spacing'||s.k==='wobble'){ layout(); fit(); } else { applyLook(); if(s.k==='bubble'||s.k==='outline'){ layout(); fit(); } }
 });
+for(const s of MSLIDERS) $('s-'+s.k).addEventListener('input', e => {
+  S[s.k] = +e.target.value; paintRange(e.target); $('o-'+s.k).textContent = S[s.k]+s.u; store(); fit();
+});
+$('anim').addEventListener('change', e => { S.anim = e.target.checked; store(); syncUI(); fit(); });
+$('wave').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; S.mWave = b.dataset.w; store(); syncUI(); });
+$('mpresets').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; const p = {...MPRESETS[b.dataset.i]}; delete p.n; Object.assign(S, p); store(); syncUI(); fit(); });
+$('play').addEventListener('click', () => { playing = !playing; syncPlay(); });
+$('gifsize').addEventListener('change', e => { S.gifSize = +e.target.value; store(); });
 $('flat').addEventListener('change', e => { S.flat = e.target.checked; store(); syncUI(); applyLook(); });
 for(const k of ['c1','c2','oc','bg','sc']) $(k).addEventListener('input', e => { S[k] = e.target.value; store(); syncUI(); applyLook(); });
 $('mode').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; S.mode = b.dataset.m; store(); syncUI(); applyLook(); });
@@ -545,7 +771,7 @@ pad.addEventListener('pointerup', () => padDrag = false);
 pad.addEventListener('pointercancel', () => padDrag = false);
 pad.addEventListener('keydown', e => { const k = {ArrowLeft:[-.1,0],ArrowRight:[.1,0],ArrowUp:[0,.1],ArrowDown:[0,-.1]}[e.key]; if(k){ e.preventDefault(); setLight(S.lx+k[0], S.ly+k[1]); } });
 $('transparent').addEventListener('change', e => { S.transparent = e.target.checked; store(); syncUI(); });
-$('reset').addEventListener('click', () => { const t = S.text; S = {...DEF, text:t}; store(); syncUI(); tx = ty = 0; build(); toast('Settings reset.'); });
+$('reset').addEventListener('click', () => { const t = S.text; S = {...DEF, text:t}; store(); syncUI(); tx = ty = 0; phase = 0; build(); toast('Settings reset.'); });
 
 build();
 }
