@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bubble Letters</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Baloo+2:wght@800&family=Titan+One&family=Lilita+One&family=Chewy&family=Luckiest+Guy&family=Sniglet:wght@800&family=Coiny&family=Rubik:wght@900&family=Modak&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#140e1d);--ink:light-dark(#22163a,#f4effc);--soft:light-dark(#6b5f80,#b9aecb);--panel:light-dark(#f7f1ff,#1f1630);--line:light-dark(#e4d9f3,#352a49);--acc:#ff3d8b;--acc2:light-dark(#7c3aed,#b794ff)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(18px,3vw,36px) max(4vw,16px) 48px}
+h1{font:700 clamp(32px,5vw,48px)/1.05 Fredoka,Nunito,sans-serif;letter-spacing:-.02em;margin:0 0 4px}
+.lede{margin:0 0 20px;color:var(--soft)}
+.app{display:grid;gap:24px;grid-template-columns:minmax(0,1fr) 340px;align-items:start}
+.textrow{display:flex;gap:10px;margin-bottom:12px}
+textarea,select,input[type=text]{font:600 16px/1.3 Nunito,sans-serif;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:10px 14px}
+textarea{flex:1;resize:none;height:50px;min-height:50px}
+select{height:50px;cursor:pointer}
+textarea:focus-visible,select:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.stage{position:relative;border-radius:24px;overflow:hidden;height:clamp(300px,58vh,560px);background:#ffe14d;box-shadow:inset 0 0 0 2px rgba(0,0,0,.06);touch-action:pan-y;cursor:grab}
+.stage.dragging{cursor:grabbing}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.stage.checker{background-color:#fff;background-image:conic-gradient(#e9e9ee 25%,#fff 0 50%,#e9e9ee 0 75%,#fff 0);background-size:22px 22px}
+.status{position:absolute;inset:0;display:grid;place-items:center;font:700 20px Fredoka,sans-serif;color:#22163a;opacity:.7;pointer-events:none}
+.hint{position:absolute;left:14px;bottom:12px;font-size:13px;font-weight:600;color:#22163a;background:rgba(255,255,255,.75);padding:4px 10px;border-radius:99px;pointer-events:none}
+.actions{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:14px}
+button{font:800 16px Nunito,sans-serif;border:0;border-radius:14px;min-height:44px;padding:0 18px;cursor:pointer;background:var(--panel);color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+button:hover{box-shadow:inset 0 0 0 2px var(--acc2)}
+button.primary{background:var(--acc);color:#fff;box-shadow:0 4px 0 #c01f63}
+button.primary:active{transform:translateY(2px);box-shadow:0 2px 0 #c01f63}
+.check{display:flex;align-items:center;gap:8px;font-weight:600;min-height:44px;cursor:pointer}
+.check input{width:20px;height:20px;accent-color:var(--acc)}
+.toast{font-weight:600;color:var(--soft);font-size:14px}
+.panel{background:var(--panel);border-radius:22px;padding:18px 18px 8px}
+.panel h2{font:700 18px Fredoka,sans-serif;margin:0 0 10px}
+.group{padding-bottom:12px;margin-bottom:14px;border-bottom:2px solid var(--line)}
+.group:last-child{border-bottom:0}
+.presets{display:flex;flex-wrap:wrap;gap:8px}
+.presets button{min-height:40px;padding:0 12px;font-size:14px;display:flex;align-items:center;gap:8px;background:var(--bg)}
+.sw{width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(0,0,0,.15)}
+.ctl{margin-bottom:10px}
+.ctl label{display:flex;justify-content:space-between;font-weight:700;font-size:15px}
+.ctl output{color:var(--soft);font-variant-numeric:tabular-nums;font-weight:600}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:32px;background:transparent;margin:2px 0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:99px;background:linear-gradient(90deg,var(--acc) var(--p,50%),var(--line) 0)}
+input[type=range]::-moz-range-track{height:10px;border-radius:99px;background:var(--line)}
+input[type=range]::-moz-range-progress{height:10px;border-radius:99px;background:var(--acc)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-8px;border-radius:50%;background:#fff;border:3px solid var(--acc);box-shadow:0 2px 4px rgba(0,0,0,.2)}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid var(--acc)}
+.colors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.col{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;min-height:44px}
+.col input[type=color]{width:44px;height:44px;border:2px solid var(--line);border-radius:12px;padding:3px;background:var(--bg);cursor:pointer;flex:none}
+.col.off{opacity:.4}
+.check.flat{margin:-4px 0 8px}
+.ctl.off{opacity:.4}
+#scw[hidden]{display:none}
+.lightrow{display:flex;gap:16px;align-items:center}
+.pad{position:relative;flex:none;width:132px;height:132px;border-radius:50%;background:radial-gradient(circle at 50% 50%,var(--bg) 0 30%,transparent 31%),repeating-radial-gradient(circle,var(--line) 0 2px,transparent 2px 33px),var(--bg);box-shadow:inset 0 0 0 2px var(--line);touch-action:none;cursor:pointer}
+.pad .ball{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:radial-gradient(circle at var(--hx,35%) var(--hy,30%),#fff 0 12%,#ff8cc0 30%,#c01f63 100%);pointer-events:none}
+.pad .sun{position:absolute;width:26px;height:26px;margin:-13px;border-radius:50%;background:#ffd21f;border:3px solid #fff;box-shadow:0 0 0 2px #c27a00,0 0 14px #ffd21f;pointer-events:none}
+.lightrow p{margin:0;font-size:14px;color:var(--soft)}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:12px}
+.seg button{min-height:40px;padding:0 6px;font-size:14px;background:var(--bg)}
+.seg button[aria-pressed=true]{background:var(--acc2);color:#fff;box-shadow:none}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}.panel{order:2}}
+@media(max-width:600px){.stage{height:260px;position:sticky;top:0;z-index:5;border-radius:0 0 20px 20px;margin-inline:calc(-1*max(4vw,16px))}.lede{margin-bottom:14px}.textrow{flex-wrap:wrap}textarea{flex-basis:100%}select{flex:1}}
+@media(prefers-reduced-motion:reduce){button.primary:active{transform:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Bubble Letters</h1>
+  <p class="lede">Type something and puff it up. Drag the picture to tilt it, then save it as a PNG.</p>
+  <div class="app">
+    <section>
+      <div class="textrow">
+        <textarea id="txt" maxlength="40" aria-label="Your text" spellcheck="false">Pop!</textarea>
+        <select id="font" aria-label="Letter shape">
+          <option value="0">Fredoka</option>
+          <option value="1">Baloo</option>
+          <option value="2">Titan</option>
+          <option value="3">Lilita</option>
+          <option value="4">Chewy</option>
+          <option value="5">Luckiest Guy</option>
+          <option value="6">Sniglet</option>
+          <option value="7">Coiny</option>
+          <option value="8">Rubik</option>
+          <option value="9">Modak</option>
+        </select>
+      </div>
+      <div class="stage" id="stage">
+        <div class="status" id="status">Inflating letters…</div>
+        <div class="hint">Drag to tilt · double-click to straighten</div>
+      </div>
+      <div class="actions">
+        <button class="primary" id="save" type="button">Download PNG</button>
+        <label class="check"><input type="checkbox" id="transparent"> Transparent background</label>
+        <span class="toast" id="toast" role="status"></span>
+      </div>
+    </section>
+    <aside class="panel">
+      <div class="group">
+        <h2>Presets</h2>
+        <div class="presets" id="presets"></div>
+      </div>
+      <div class="group" id="sliders"><h2>Shape</h2></div>
+      <div class="group">
+        <h2>Light</h2>
+        <div class="lightrow">
+          <div class="pad" id="pad" role="slider" tabindex="0" aria-label="Light direction" aria-valuetext="top left"><div class="ball"></div><div class="sun" id="sun"></div></div>
+          <p>Drag the sun to move the light. The highlight and the shadow follow it. Arrow keys work too.</p>
+        </div>
+      </div>
+      <div class="group">
+        <h2>Colour</h2>
+        <label class="check flat"><input type="checkbox" id="flat"> Flat colours: one solid fill and one shine colour</label>
+        <div class="seg" id="mode">
+          <button type="button" data-m="solid">Solid</button>
+          <button type="button" data-m="fade">Two-tone</button>
+          <button type="button" data-m="rainbow">Rainbow</button>
+        </div>
+        <div class="colors">
+          <label class="col" id="c1w"><input type="color" id="c1"> Letters</label>
+          <label class="col" id="c2w"><input type="color" id="c2"> Fade to</label>
+          <label class="col"><input type="color" id="oc"> Outline</label>
+          <label class="col"><input type="color" id="bg"> Card</label>
+          <label class="col" id="scw"><input type="color" id="sc"> Shine</label>
+        </div>
+      </div>
+      <div class="group">
+        <button type="button" id="reset">Reset all settings</button>
+      </div>
+    </aside>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const FONTS = [{n:'Fredoka',w:700},{n:'Baloo 2',w:800},{n:'Titan One',w:400},{n:'Lilita One',w:400},{n:'Chewy',w:400},{n:'Luckiest Guy',w:400},{n:'Sniglet',w:800},{n:'Coiny',w:400},{n:'Rubik',w:900},{n:'Modak',w:400}];
+const SLIDERS = [
+  {k:'bubble',l:'Bubbliness',min:0,max:100,v:80,u:'%'},
+  {k:'shine',l:'Shininess',min:0,max:100,v:75,u:'%'},
+  {k:'spacing',l:'Letter spacing',min:-10,max:30,v:-4,u:'%'},
+  {k:'wobble',l:'Wobble',min:0,max:100,v:0,u:'%'},
+  {k:'bulge',l:'Bulge',min:0,max:100,v:100,u:'%'},
+  {k:'outline',l:'Outline',min:0,max:24,v:9,u:''},
+  {k:'shadow',l:'Shadow',min:0,max:100,v:45,u:'%'}
+];
+const PRESETS = [
+  {n:'Bubblegum',mode:'solid',c1:'#ff4fa3',c2:'#ffb3d9',oc:'#5a1145',bg:'#ffe14d'},
+  {n:'Ocean',mode:'fade',c1:'#1fa8ff',c2:'#19e3b1',oc:'#0b2e59',bg:'#fff1d6'},
+  {n:'Lemonade',mode:'solid',c1:'#ffd21f',c2:'#fff27a',oc:'#b33d0b',bg:'#3b2a7a'},
+  {n:'Grape soda',mode:'fade',c1:'#8f5bff',c2:'#ff5fd2',oc:'#250b4a',bg:'#c9f6ff'},
+  {n:'Rainbow',mode:'rainbow',c1:'#ff4fa3',c2:'#ffb3d9',oc:'#22163a',bg:'#ffffff'}
+];
+const DEF = {rev:2,text:'Pop!',font:0,...Object.fromEntries(SLIDERS.map(s=>[s.k,s.v])),...PRESETS[0],transparent:false,flat:false,sc:'#ffffff',lx:-.55,ly:.6};
+delete DEF.n;
+let S = {...DEF};
+try{ Object.assign(S, JSON.parse(localStorage.getItem('bubble-letters')||'{}')); }catch(e){}
+if(S.rev !== 2){ S.wobble = 0; S.bulge = 100; S.rev = 2; }
+for(const sl of SLIDERS){ const v = +S[sl.k]; S[sl.k] = isFinite(v) ? Math.max(sl.min, Math.min(sl.max, v)) : sl.v; }
+const store = () => { try{ localStorage.setItem('bubble-letters', JSON.stringify(S)); }catch(e){} };
+
+/* ---------- controls ---------- */
+$('sliders').insertAdjacentHTML('beforeend', SLIDERS.map(s=>`<div class="ctl"><label for="s-${s.k}">${s.l}<output id="o-${s.k}"></output></label><input type="range" id="s-${s.k}" min="${s.min}" max="${s.max}" value="${s.v}"></div>`).join(''));
+$('presets').innerHTML = PRESETS.map((p,i)=>`<button type="button" data-i="${i}"><span class="sw" style="background:${p.mode==='rainbow'?'conic-gradient(#ff4f6a,#ffd21f,#3ddc84,#1fa8ff,#a35bff,#ff4f6a)':`linear-gradient(135deg,${p.c1} 50%,${p.c2} 0)`}"></span>${p.n}</button>`).join('');
+const paintRange = el => el.style.setProperty('--p', ((el.value-el.min)/(el.max-el.min)*100)+'%');
+function syncUI(){
+  $('txt').value = S.text; $('font').value = S.font;
+  for(const s of SLIDERS){ const el=$('s-'+s.k); el.value=S[s.k]; paintRange(el); $('o-'+s.k).textContent = S[s.k]+s.u; }
+  for(const k of ['c1','c2','oc','bg','sc']) $(k).value = S[k];
+  $('flat').checked = S.flat; $('scw').hidden = !S.flat;
+  $('s-shadow').disabled = S.flat; $('s-shadow').closest('.ctl').classList.toggle('off', S.flat);
+  for(const b of $('mode').children) b.setAttribute('aria-pressed', b.dataset.m===S.mode);
+  $('c1w').classList.toggle('off', S.mode==='rainbow');
+  $('c2w').classList.toggle('off', S.mode!=='fade');
+  $('transparent').checked = S.transparent;
+  $('sun').style.left = (50 + S.lx*41) + '%'; $('sun').style.top = (50 - S.ly*41) + '%';
+  $('pad').style.setProperty('--hx', (50 + S.lx*28) + '%'); $('pad').style.setProperty('--hy', (50 - S.ly*28) + '%');
+  $('pad').setAttribute('aria-valuetext', (S.ly>.3?'top ':S.ly<-.3?'bottom ':'') + (S.lx>.3?'right':S.lx<-.3?'left':'centre'));
+  $('stage').style.background = S.transparent ? '' : S.bg;
+  $('stage').classList.toggle('checker', S.transparent);
+}
+syncUI();
+
+let toastT;
+const toast = m => { $('toast').textContent = m; clearTimeout(toastT); toastT = setTimeout(()=>$('toast').textContent='', 4000); };
+
+if(!window.THREE){ $('status').textContent = 'The 3D library could not load. Check your connection and reload.'; }
+else {
+const T = THREE;
+const F = 200, PAD = 84, SCALE = 1/100;
+const stage = $('stage');
+const renderer = new T.WebGLRenderer({antialias:true, alpha:true, preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1, 2));
+renderer.outputEncoding = T.sRGBEncoding;
+renderer.autoClear = false;
+renderer.setClearColor(0x000000, 0);
+stage.prepend(renderer.domElement);
+const scene = new T.Scene();
+const pmrem = new T.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new T.RoomEnvironment(), 0.04).texture;
+const camera = new T.PerspectiveCamera(24, 1, 0.1, 200);
+const key = new T.DirectionalLight(0xffffff, 1.1); key.position.set(-3, 5, 6); scene.add(key);
+scene.add(new T.HemisphereLight(0xffffff, 0x8888aa, 0.35));
+const root = new T.Group(); root.scale.setScalar(SCALE); scene.add(root);
+
+const U = {uDil:{value:0}, uR:{value:40}, uK:{value:1}, uOw:{value:8}, uBlur:{value:8}, uSoft:{value:20}, uBulge:{value:.3}, uFlat:{value:0}, uGl:{value:.96}, uShine:{value:new T.Color(1,1,1)}, uL:{value:new T.Vector3(0,0,1)}};
+const VHEAD = `uniform float uDil,uR,uK,uOw,uSoft,uBulge,uSL,uSR,uPL,uPR;attribute float sd;attribute vec2 grd;varying float vS;varying float vD;varying float vC;
+vec3 pressXY(vec2 p,out float dxs,out float crease){
+  float x=p.x;dxs=1.0;
+  float a=uSR-uSoft;
+  if(x>a){float u=x-a;float e=exp(-u/uSoft);x=a+uSoft*(1.0-e);dxs*=e;}
+  float b=uSL+uSoft;
+  if(x<b){float u=b-x;float e=exp(-u/uSoft);x=b-uSoft*(1.0-e);dxs*=e;}
+  float dR=max(uSR-x,0.0),dL=max(x-uSL,0.0);
+  float w=max(uPR*exp(-dR/45.0),uPL*exp(-dL/45.0));
+  crease=max(uPR*exp(-dR/9.0),uPL*exp(-dL/9.0));
+  float y=p.y+(p.y-70.0)*uBulge*0.3*w;
+  return vec3(x,y,w);
+}\n`;
+const AA = `float aa=clamp(vS/max(fwidth(vS),1e-4)+0.5,0.0,1.0);if(aa<=0.0)discard;`;
+function bodyMat(seam){
+  const m = new T.MeshPhysicalMaterial({color:0xff4fa3, roughness:.3, clearcoat:1, clearcoatRoughness:.08});
+  m.alphaToCoverage = true;
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, U, seam);
+    sh.vertexShader = VHEAD + sh.vertexShader
+      .replace('#include <beginnormal_vertex>', `float s=sd+uDil;vS=s;float c=clamp(s,0.0,uR);float fz=sqrt(max(2.0*uR*c-c*c,1e-3));float fp=s>=uR?0.0:min((uR-c)/fz,9.0)*uK;float dxs,cr;vec3 pp=pressXY(position.xy,dxs,cr);vD=dxs;vC=cr;float puff=1.0+uBulge*0.8*pp.z;fp*=puff;vec3 objectNormal=normalize(vec3(-fp*grd.x/max(dxs,.25),-fp*grd.y,1.0));`)
+      .replace('#include <begin_vertex>', `vec3 transformed=vec3(pp.xy,fz*uK*puff);`);
+    sh.fragmentShader = 'varying float vS;varying float vD;varying float vC;uniform float uFlat,uGl;uniform vec3 uShine,uL;\n' + sh.fragmentShader
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=1.0-0.55*vC;')
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif(vD<0.12)discard;'+AA)
+      .replace('#include <output_fragment>', 'diffuseColor.a=aa;\nif(uFlat>0.5){vec3 hv=normalize(uL+normalize(vViewPosition));float g=dot(normalize(normal),hv);float gw=max(fwidth(g),1e-4);outgoingLight=mix(diffuseColor.rgb,uShine,smoothstep(uGl-gw,uGl+gw,g));}\n#include <output_fragment>');
+  };
+  m.customProgramCacheKey = () => 'body';
+  return m;
+}
+function flatMat(kind, seam){
+  const m = new T.MeshBasicMaterial({color:0x000000, transparent:kind==='shadow'});
+  if(kind==='outline') m.alphaToCoverage = true;
+  else { m.blending = T.CustomBlending; m.blendEquation = T.MaxEquation; m.depthWrite = false; }
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, U, seam);
+    sh.vertexShader = VHEAD + sh.vertexShader.replace('#include <begin_vertex>', `vS=sd+uDil+uOw;float dxs,cr;vec3 transformed=vec3(pressXY(position.xy,dxs,cr).xy,-1.0);vD=dxs;`);
+    sh.fragmentShader = 'uniform float uBlur;varying float vS;varying float vD;\n' + sh.fragmentShader
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif(vD<0.12)discard;' + (kind==='outline' ? AA : 'float aa=smoothstep(-uBlur,uBlur,vS);if(aa<0.004)discard;'))
+      .replace('#include <output_fragment>', (kind==='outline'?'diffuseColor.a=aa;':'diffuseColor.a*=aa;')+'\n#include <output_fragment>');
+  };
+  m.customProgramCacheKey = () => kind;
+  return m;
+}
+const NONE = 1e5;
+const seamU = () => ({uSL:{value:-NONE}, uSR:{value:NONE}, uPL:{value:0}, uPR:{value:0}});
+
+/* ---------- glyph -> signed distance field -> grid mesh ---------- */
+const INF = 1e20;
+function edt1(f, n, d, v, z){
+  let k = 0; v[0] = 0; z[0] = -INF; z[1] = INF;
+  for(let q=1; q<n; q++){
+    let s = ((f[q]+q*q)-(f[v[k]]+v[k]*v[k]))/(2*q-2*v[k]);
+    while(s <= z[k]){ k--; s = ((f[q]+q*q)-(f[v[k]]+v[k]*v[k]))/(2*q-2*v[k]); }
+    k++; v[k] = q; z[k] = s; z[k+1] = INF;
+  }
+  k = 0;
+  for(let q=0; q<n; q++){ while(z[k+1] < q) k++; d[q] = (q-v[k])*(q-v[k]) + f[v[k]]; }
+}
+function edt(g, w, h){
+  const n = Math.max(w,h), f = new Float64Array(n), d = new Float64Array(n), v = new Int32Array(n), z = new Float64Array(n+1);
+  for(let x=0; x<w; x++){ for(let y=0; y<h; y++) f[y] = g[y*w+x]; edt1(f,h,d,v,z); for(let y=0; y<h; y++) g[y*w+x] = d[y]; }
+  for(let y=0; y<h; y++){ for(let x=0; x<w; x++) f[x] = g[y*w+x]; edt1(f,w,d,v,z); for(let x=0; x<w; x++) g[y*w+x] = d[x]; }
+}
+function blur(a, w, h){
+  const t = new Float32Array(a.length);
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const i=y*w+x; t[i]=(a[i-(x>0)]+a[i]+a[i+(x<w-1)])/3; }
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const i=y*w+x; a[i]=(t[i-(y>0)*w]+t[i]+t[i+(y<h-1)*w])/3; }
+}
+const fontCss = fi => `${FONTS[fi].w} ${F}px "${FONTS[fi].n}", "Arial Rounded MT Bold", Nunito, sans-serif`;
+const cache = new Map();
+const cv = document.createElement('canvas'), cx = cv.getContext('2d', {willReadFrequently:true});
+function glyph(ch, fi, step){
+  const key = fi+'|'+ch+'|'+step;
+  if(cache.has(key)) return cache.get(key);
+  cx.font = fontCss(fi);
+  const m = cx.measureText(ch), adv = m.width;
+  const left = Math.max(0, Math.ceil(m.actualBoundingBoxLeft||0)), right = Math.max(Math.ceil(adv), Math.ceil(m.actualBoundingBoxRight||adv));
+  const asc = Math.ceil(Math.max(m.actualBoundingBoxAscent||0, F*.75)), desc = Math.ceil(Math.max(m.actualBoundingBoxDescent||0, F*.2));
+  const w = left+right+2*PAD, h = asc+desc+2*PAD;
+  cv.width = w; cv.height = h;
+  cx.font = fontCss(fi); cx.fillStyle = '#000'; cx.textBaseline = 'alphabetic';
+  cx.fillText(ch, PAD+left, PAD+asc);
+  const px = cx.getImageData(0,0,w,h).data, N = w*h;
+  const gin = new Float64Array(N), gout = new Float64Array(N);
+  for(let i=0;i<N;i++){ const ins = px[i*4+3] > 127; gin[i] = ins?INF:0; gout[i] = ins?0:INF; }
+  edt(gin,w,h); edt(gout,w,h);
+  const sd = new Float32Array(N);
+  for(let i=0;i<N;i++) sd[i] = gin[i] > 0 ? Math.sqrt(gin[i])-.5 : .5-Math.sqrt(gout[i]);
+  blur(sd,w,h); blur(sd,w,h);
+  const gx = new Float32Array(N), gy = new Float32Array(N);
+  for(let y=1;y<h-1;y++) for(let x=1;x<w-1;x++){ const p=y*w+x; gx[p]=(sd[p+1]-sd[p-1])/2; gy[p]=-(sd[p+w]-sd[p-w])/2; }
+  for(let r=0;r<4;r++){ blur(gx,w,h); blur(gy,w,h); }
+  const nx = Math.floor((w-3)/step)+1, ny = Math.floor((h-3)/step)+1;
+  const pos = new Float32Array(nx*ny*3), sda = new Float32Array(nx*ny), gr = new Float32Array(nx*ny*2);
+  for(let j=0;j<ny;j++) for(let i=0;i<nx;i++){
+    const X = 1+i*step, Y = 1+j*step, k = j*nx+i, p = Y*w+X;
+    pos[k*3] = X-PAD-left; pos[k*3+1] = PAD+asc-Y;
+    sda[k] = sd[p];
+    gr[k*2] = gx[p]; gr[k*2+1] = gy[p];
+  }
+  const idx = [];
+  for(let j=0;j<ny-1;j++) for(let i=0;i<nx-1;i++){
+    const a=j*nx+i, b=a+1, c=a+nx, d=c+1;
+    if(Math.max(sda[a],sda[b],sda[c],sda[d]) > -PAD+6) idx.push(a,c,b, b,c,d);
+  }
+  const geo = new T.BufferGeometry();
+  geo.setAttribute('position', new T.BufferAttribute(pos,3));
+  geo.setAttribute('sd', new T.BufferAttribute(sda,1));
+  geo.setAttribute('grd', new T.BufferAttribute(gr,2));
+  geo.setIndex(nx*ny > 65535 ? new T.Uint32BufferAttribute(idx,1) : new T.Uint16BufferAttribute(idx,1));
+  geo.boundingSphere = new T.Sphere(new T.Vector3(0,0,0), 1e5);
+  let x0 = w, x1 = 0;
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++) if(sd[y*w+x] > 0){ if(x<x0) x0=x; if(x>x1) x1=x; }
+  const g = {geo, adv, grid:{sda, nx, ny, step, x0:1-PAD-left, y0:PAD+asc-1}, inkL: x1 ? x0-PAD-left : 0, inkR: x1 ? x1-PAD-left : adv};
+  cache.set(key, g);
+  return g;
+}
+
+/* ---------- build + layout ---------- */
+let letters = [], lineW = [], buildId = 0;
+async function build(){
+  const id = ++buildId, fi = +S.font;
+  try{ await document.fonts.load(fontCss(fi), S.text || 'a'); }catch(e){}
+  if(id !== buildId) return;
+  for(const L of letters){ if(L.space) continue; root.remove(L.pivot); for(const m of [L.body, L.outline, L.shadow]) m.material.dispose(); }
+  letters = [];
+  const chars = [...S.text].filter(c=>c!=='\r');
+  const n = chars.filter(c=>c.trim()).length, step = n<=6 ? 2 : n<=14 ? 3 : 4;
+  let line = 0, seed = 7;
+  const rnd = () => (seed = seed*16807 % 2147483647) / 2147483647;
+  for(const ch of chars){
+    if(ch === '\n'){ line++; continue; }
+    cx.font = fontCss(fi);
+    if(!ch.trim()){ letters.push({space:true, adv:cx.measureText(ch).width, line}); continue; }
+    const g = glyph(ch, fi, step);
+    const sb = seamU(), so = seamU();
+    const body = new T.Mesh(g.geo, bodyMat(sb)), outline = new T.Mesh(g.geo, flatMat('outline', so)), shadow = new T.Mesh(g.geo, flatMat('shadow', so));
+    const pivot = new T.Group(); pivot.add(shadow, outline, body);
+    root.add(pivot);
+    letters.push({ch, adv:g.adv, grid:g.grid, prof:{}, inkL:g.inkL, inkR:g.inkR, sb, so, line, pivot, body, outline, shadow, r1:rnd()*2-1, r2:rnd()*2-1});
+  }
+  $('status').textContent = '';
+  applyLook(); layout(); fit();
+}
+function profile(L, th){
+  const k = th.toFixed(1);
+  if(L.prof[k]) return L.prof[k];
+  const G = L.grid, ys = [], lo = [], hi = [];
+  for(let j=0;j<G.ny;j++){
+    let a = -1, b = -1;
+    for(let i=0;i<G.nx;i++) if(G.sda[j*G.nx+i] > th){ if(a<0) a = i; b = i; }
+    if(a >= 0){ ys.push(G.y0 - j*G.step); lo.push(G.x0 + a*G.step); hi.push(G.x0 + b*G.step); }
+  }
+  return L.prof[k] = {ys, lo, hi, step:G.step};
+}
+function contact(A, B, th){
+  const pa = profile(A, th), pb = profile(B, th), st = pa.step, right = new Map();
+  pa.ys.forEach((y,j) => right.set(Math.round((y + A.yoff)/st), pa.hi[j]));
+  let need = -Infinity;
+  pb.ys.forEach((y,j) => { const k = Math.round((y + B.yoff)/st); for(const d of [k-1,k,k+1]) if(right.has(d)) need = Math.max(need, right.get(d) - pb.lo[j]); });
+  return need === -Infinity ? A.adv : need;
+}
+function layout(){
+  const gap = 2*S.spacing, th = -(U.uDil.value + .5*U.uOw.value), w = S.wobble/100, lines = [];
+  for(const L of letters) (lines[L.line] ||= []).push(L);
+  lineW = [];
+  lines.forEach((row, li) => {
+    if(!row) return;
+    let x = 0, prev = null, spaceRun = 0, x0 = Infinity, x1 = -Infinity;
+    for(const L of row){
+      if(L.space){ spaceRun += L.adv; continue; }
+      L.yoff = L.r2*w*14;
+      x = prev ? x + contact(prev, L, th) + gap + spaceRun : 0;
+      L.x = x; spaceRun = 0; prev = L;
+      const pf = profile(L, th);
+      x0 = Math.min(x0, x + Math.min(...pf.lo)); x1 = Math.max(x1, x + Math.max(...pf.hi));
+    }
+    if(!prev) return;
+    lineW[li] = x1 - x0;
+    const shift = -(x0 + x1)/2;
+    for(const L of row) if(!L.space){
+      L.y0 = -li*F*1.12 + F*.35;
+      L.pivot.position.set(L.x + shift + L.adv/2, L.y0, 0);
+      for(const m of [L.body, L.outline]) m.position.set(-L.adv/2, -F*.35, 0);
+    }
+  });
+  applyWobble(); seams();
+}
+function seams(){
+  for(const L of letters) if(!L.space){
+    L.sb.uSL.value = L.so.uSL.value = -NONE; L.sb.uSR.value = L.so.uSR.value = NONE;
+    L.sb.uPL.value = L.so.uPL.value = L.sb.uPR.value = L.so.uPR.value = 0;
+  }
+}
+function applyWobble(){
+  const w = S.wobble/100;
+  for(const L of letters) if(!L.space){ L.pivot.rotation.z = L.r1*w*.22; L.baseY = L.pivot.position.y = L.y0 + L.r2*w*14; }
+}
+function applyLook(){
+  const b = S.bubble/100, sh = S.shine/100, sw = S.shadow/100;
+  const bu = 1 - S.bulge/100;
+  U.uDil.value = 2 + 17*b; U.uR.value = (16 + 30*b)*(.7 + 1.1*bu); U.uK.value = .35 + 1.15*bu;
+  U.uOw.value = +S.outline;
+  U.uBlur.value = 4 + 10*sw;
+  U.uSoft.value = 16; U.uBulge.value = 0;
+  const oc = new T.Color(S.oc).convertSRGBToLinear();
+  const vis = letters.filter(L=>!L.space), n = vis.length;
+  const c1 = new T.Color(S.c1), c2 = new T.Color(S.c2);
+  vis.forEach((L,i) => {
+    const m = L.body.material, t = n>1 ? i/(n-1) : 0;
+    if(S.mode==='rainbow') m.color.setHSL((i/Math.max(n,1)*.85 + .95) % 1, .9, .58);
+    else if(S.mode==='fade') m.color.copy(c1).lerp(c2, t);
+    else m.color.copy(c1);
+    m.color.convertSRGBToLinear();
+    m.roughness = .62 - .4*sh; m.clearcoat = sh; m.clearcoatRoughness = .5 - .45*sh; m.envMapIntensity = .5 + 1.1*sh;
+    L.shadow.position.set(-L.adv/2 - S.lx*(16*sw + 3), -F*.35 - S.ly*(16*sw + 3), 0);
+    L.shadow.visible = sw > 0 && !S.flat;
+    L.outline.material.color.copy(oc); L.shadow.material.opacity = .5*sw;
+  });
+  seams();
+  key.position.set(S.lx*6, S.ly*6, 3.2);
+  U.uL.value.copy(key.position).normalize();
+  U.uFlat.value = S.flat ? 1 : 0; U.uGl.value = .992 - .07*sh;
+  U.uShine.value.set(S.sc).convertSRGBToLinear();
+}
+let fitD = 10;
+function fit(){
+  const W = stage.clientWidth, H = stage.clientHeight;
+  renderer.setSize(W, H, false);
+  camera.aspect = W/H;
+  const ex = U.uDil.value + U.uOw.value + 20 + 30*U.uBulge.value;
+  const bw = (Math.max(F, ...lineW.filter(x=>x!=null)) + 2*ex) * SCALE;
+  const nl = Math.max(1, lineW.length), bh = ((nl-1)*F*1.12 + F*1.05 + 2*ex + 28*S.wobble/100) * SCALE;
+  const t = Math.tan(T.MathUtils.degToRad(camera.fov/2));
+  fitD = Math.max(bh/2/t, bw/2/t/camera.aspect) * 1.1 + 1;
+  root.position.y = ((nl-1)*F*1.12/2 - F*.05) * SCALE;
+  camera.position.set(0, 0, fitD);
+  camera.lookAt(0,0,0);
+  camera.updateProjectionMatrix();
+}
+const ro = new ResizeObserver(fit); ro.observe(stage);
+
+/* ---------- render ---------- */
+let rotX = 0, rotY = 0, tx = 0, ty = 0;
+function draw(time){
+  const vis = letters.filter(L=>!L.space);
+  rotX += (tx-rotX)*.15; rotY += (ty-rotY)*.15;
+  root.rotation.set(rotX, rotY, 0);
+  renderer.clear(true,true,true);
+  for(const L of vis){ L.shadow.visible = S.shadow>0 && !S.flat; L.outline.visible = false; L.body.visible = false; }
+  renderer.render(scene, camera);
+  for(const L of vis) L.shadow.visible = false;
+  for(const L of vis){
+    renderer.clearDepth();
+    L.outline.visible = S.outline>0; L.body.visible = true;
+    renderer.render(scene, camera);
+    L.outline.visible = false; L.body.visible = false;
+  }
+}
+function loop(time){ draw(time); requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+
+/* drag to tilt */
+let drag = null;
+stage.addEventListener('pointerdown', e => { drag = {x:e.clientX, y:e.clientY, rx:tx, ry:ty}; stage.classList.add('dragging'); stage.setPointerCapture(e.pointerId); });
+stage.addEventListener('pointermove', e => {
+  if(!drag) return;
+  ty = Math.max(-.7, Math.min(.7, drag.ry + (e.clientX-drag.x)*.006));
+  tx = Math.max(-.5, Math.min(.5, drag.rx + (e.clientY-drag.y)*.006));
+});
+const endDrag = () => { drag = null; stage.classList.remove('dragging'); };
+stage.addEventListener('pointerup', endDrag); stage.addEventListener('pointercancel', endDrag);
+stage.addEventListener('dblclick', () => { tx = ty = 0; });
+
+/* ---------- export ---------- */
+async function exportBlob(){
+  const W = stage.clientWidth, H = stage.clientHeight, pr = Math.max(2, Math.min(devicePixelRatio||1, 3));
+  const old = renderer.getPixelRatio();
+  renderer.setPixelRatio(pr); renderer.setSize(W, H, false);
+  draw(performance.now());
+  const src = renderer.domElement, w = src.width, h = src.height;
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); g.drawImage(src, 0, 0);
+  renderer.setPixelRatio(old); renderer.setSize(W, H, false);
+  const a = g.getImageData(0,0,w,h).data;
+  let x0=w, y0=h, x1=-1, y1=-1;
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++) if(a[(y*w+x)*4+3] > 8){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
+  if(x1 < 0) return null;
+  const m = Math.round(28*pr); x0=Math.max(0,x0-m); y0=Math.max(0,y0-m); x1=Math.min(w-1,x1+m); y1=Math.min(h-1,y1+m);
+  const out = document.createElement('canvas'); out.width = x1-x0+1; out.height = y1-y0+1;
+  const o = out.getContext('2d');
+  if(!S.transparent){ o.fillStyle = S.bg; o.fillRect(0,0,out.width,out.height); }
+  o.drawImage(c, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
+  return new Promise(r => out.toBlob(r, 'image/png'));
+}
+$('save').addEventListener('click', async () => {
+  const blob = await exportBlob();
+  if(!blob){ toast('Type some letters first.'); return; }
+  const name = (S.text.replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'').toLowerCase() || 'bubble') + '-bubble-letters.png';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+  toast('Saved ' + name);
+});
+
+/* ---------- wiring ---------- */
+let tBuild;
+const grow = () => { const t = $('txt'); t.style.height = (50 + 22*(t.value.split('\n').length-1)) + 'px'; };
+grow();
+$('txt').addEventListener('input', e => { grow(); S.text = e.target.value; store(); clearTimeout(tBuild); tBuild = setTimeout(build, 160); });
+$('font').addEventListener('change', e => { S.font = +e.target.value; store(); build(); });
+for(const s of SLIDERS) $('s-'+s.k).addEventListener('input', e => {
+  S[s.k] = +e.target.value; paintRange(e.target); $('o-'+s.k).textContent = S[s.k]+s.u; store();
+  if(s.k==='spacing'||s.k==='wobble'){ layout(); fit(); } else { applyLook(); if(s.k==='bubble'||s.k==='outline'){ layout(); fit(); } }
+});
+$('flat').addEventListener('change', e => { S.flat = e.target.checked; store(); syncUI(); applyLook(); });
+for(const k of ['c1','c2','oc','bg','sc']) $(k).addEventListener('input', e => { S[k] = e.target.value; store(); syncUI(); applyLook(); });
+$('mode').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; S.mode = b.dataset.m; store(); syncUI(); applyLook(); });
+$('presets').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; const p = PRESETS[b.dataset.i]; Object.assign(S, {mode:p.mode,c1:p.c1,c2:p.c2,oc:p.oc,bg:p.bg}); store(); syncUI(); applyLook(); });
+const setLight = (x, y) => { const d = Math.hypot(x, y); if(d > 1){ x /= d; y /= d; } S.lx = +x.toFixed(3); S.ly = +y.toFixed(3); store(); syncUI(); applyLook(); };
+const pad = $('pad');
+let padDrag = false;
+const padMove = e => { const r = pad.getBoundingClientRect(); setLight(((e.clientX-r.left)/r.width*2-1)/.82, -((e.clientY-r.top)/r.height*2-1)/.82); };
+pad.addEventListener('pointerdown', e => { padDrag = true; pad.setPointerCapture(e.pointerId); padMove(e); });
+pad.addEventListener('pointermove', e => { if(padDrag) padMove(e); });
+pad.addEventListener('pointerup', () => padDrag = false);
+pad.addEventListener('pointercancel', () => padDrag = false);
+pad.addEventListener('keydown', e => { const k = {ArrowLeft:[-.1,0],ArrowRight:[.1,0],ArrowUp:[0,.1],ArrowDown:[0,-.1]}[e.key]; if(k){ e.preventDefault(); setLight(S.lx+k[0], S.ly+k[1]); } });
+$('transparent').addEventListener('change', e => { S.transparent = e.target.checked; store(); syncUI(); });
+$('reset').addEventListener('click', () => { const t = S.text; S = {...DEF, text:t}; store(); syncUI(); tx = ty = 0; build(); toast('Settings reset.'); });
+
+build();
+}
+}
+</script>
+</body>
+</html>
