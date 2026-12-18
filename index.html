@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bubble Letters</title>
-<meta name="claude:search" content="A bubble letter maker that turns typed text into shiny, puffy 3D balloon lettering on a coloured card. Pick a font, colours, outline, shadow and light direction, then download a PNG. An optional Motion panel animates the letters with slow oscillators (puff, bob, sway, tilt, light swing, colour drift) and saves a seamlessly looping animated GIF.">
+<meta name="claude:search" content="A bubble letter maker that turns typed text into shiny, puffy 3D balloon lettering on a coloured card. Pick a font, colours, outline, shadow and light direction, then download a PNG. An 80s Metal style turns the same text into bevelled chrome lettering with a sky-and-horizon reflection in six colour bands, optional hard colour bars and a flat-colour mode. A Neon style traces each letter's outline with one glowing tube, broken with rounded tube ends where strokes meet and at the sides of round letters, like a neon shop sign. like a retro game logo or a heavy metal album cover. An optional Motion panel animates the letters with slow oscillators (puff, bob, sway, tilt, light swing, colour drift) and saves a seamlessly looping animated GIF.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Baloo+2:wght@800&family=Titan+One&family=Lilita+One&family=Chewy&family=Luckiest+Guy&family=Sniglet:wght@800&family=Coiny&family=Rubik:wght@900&family=Modak&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Baloo+2:wght@800&family=Titan+One&family=Lilita+One&family=Chewy&family=Luckiest+Guy&family=Sniglet:wght@800&family=Coiny&family=Rubik:wght@900&family=Modak&family=Nunito:wght@400;600;800&family=Orbitron:wght@900&family=Russo+One&family=Audiowide&family=Black+Ops+One&family=Bungee&family=Bowlby+One&family=Metal+Mania&family=New+Rocker&family=Righteous&family=Pacifico&family=Yellowtail&family=Tilt+Neon&family=Comfortaa:wght@700&family=Lobster&display=swap" rel="stylesheet">
 <style>
 /* VOICE occasion: a playful sticker-maker toy, bright but tidy
    IDEA a sticker sheet: balloon letters on a printed colour card
@@ -45,6 +45,8 @@ button.primary:active{transform:translateY(2px);box-shadow:0 2px 0 #c01f63}
 button.second{background:var(--acc2);color:#fff;box-shadow:0 4px 0 light-dark(#4c1d95,#6d4bb8)}
 button.second:active{transform:translateY(2px);box-shadow:0 2px 0 light-dark(#4c1d95,#6d4bb8)}
 button[hidden]{display:none}
+[hidden]{display:none!important}
+.seg.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .check{display:flex;align-items:center;gap:8px;font-weight:600;min-height:44px;cursor:pointer}
 .check input{width:20px;height:20px;accent-color:var(--acc)}
 .toast{font-weight:600;color:var(--soft);font-size:14px}
@@ -102,23 +104,12 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 <body>
 <div class="wrap">
   <h1>Bubble Letters</h1>
-  <p class="lede">Type something and puff it up. Drag the picture to tilt it, then save it as a PNG, or switch on Motion for a looping GIF.</p>
+  <p class="lede">Type something and puff it up, or switch the style to 80s Metal for bevelled chrome or Neon for glowing sign tubes. Drag the picture to tilt it, then save it as a PNG, or switch on Motion for a looping GIF.</p>
   <div class="app">
     <section>
       <div class="textrow">
         <textarea id="txt" maxlength="40" aria-label="Your text" spellcheck="false">Pop!</textarea>
-        <select id="font" aria-label="Letter shape">
-          <option value="0">Fredoka</option>
-          <option value="1">Baloo</option>
-          <option value="2">Titan</option>
-          <option value="3">Lilita</option>
-          <option value="4">Chewy</option>
-          <option value="5">Luckiest Guy</option>
-          <option value="6">Sniglet</option>
-          <option value="7">Coiny</option>
-          <option value="8">Rubik</option>
-          <option value="9">Modak</option>
-        </select>
+        <select id="font" aria-label="Letter shape"></select>
       </div>
       <div class="stage" id="stage">
         <div class="status" id="status">Inflating letters…</div>
@@ -133,11 +124,19 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
     </section>
     <aside class="panel">
       <div class="group">
+        <h2>Style</h2>
+        <div class="seg" id="style">
+          <button type="button" data-s="bubble">Bubble</button>
+          <button type="button" data-s="metal">80s Metal</button>
+          <button type="button" data-s="neon">Neon</button>
+        </div>
+      </div>
+      <div class="group">
         <h2>Presets</h2>
         <div class="presets" id="presets"></div>
       </div>
       <div class="group" id="sliders"><h2>Shape</h2></div>
-      <div class="group">
+      <div class="group" id="lightg">
         <h2>Light</h2>
         <div class="lightrow">
           <div class="pad" id="pad" role="slider" tabindex="0" aria-label="Light direction" aria-valuetext="top left"><div class="ball"></div><div class="sun" id="sun"></div></div>
@@ -146,17 +145,23 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
       </div>
       <div class="group">
         <h2>Colour</h2>
-        <label class="check flat"><input type="checkbox" id="flat"> Flat colours: one solid fill and one shine colour</label>
+        <label class="check flat" id="flatw"><input type="checkbox" id="flat"> <span id="flatl">Flat colours: one solid fill and one shine colour</span></label>
         <div class="seg" id="mode">
           <button type="button" data-m="solid">Solid</button>
           <button type="button" data-m="fade">Two-tone</button>
           <button type="button" data-m="rainbow">Rainbow</button>
         </div>
         <div class="colors">
-          <label class="col" id="c1w"><input type="color" id="c1"> Letters</label>
-          <label class="col" id="c2w"><input type="color" id="c2"> Fade to</label>
-          <label class="col"><input type="color" id="oc"> Outline</label>
+          <label class="col" id="c1w"><input type="color" id="c1"> <span id="c1l">Letters</span></label>
+          <label class="col" id="c2w"><input type="color" id="c2"> <span id="c2l">Fade to</span></label>
+          <label class="col" id="ocw"><input type="color" id="oc"> Outline</label>
           <label class="col"><input type="color" id="bg"> Card</label>
+          <label class="col mb"><input type="color" id="m1"> Sky top</label>
+          <label class="col mb"><input type="color" id="m4"> Under horizon</label>
+          <label class="col mb"><input type="color" id="m2"> Sky middle</label>
+          <label class="col mb"><input type="color" id="m5"> Ground middle</label>
+          <label class="col mb"><input type="color" id="m3"> Over horizon</label>
+          <label class="col mb"><input type="color" id="m6"> Ground bottom</label>
           <label class="col" id="scw"><input type="color" id="sc"> Shine</label>
         </div>
       </div>
@@ -196,11 +201,16 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 <script>
 {
 const $ = id => document.getElementById(id);
-const FONTS = [{n:'Fredoka',w:700},{n:'Baloo 2',w:800},{n:'Titan One',w:400},{n:'Lilita One',w:400},{n:'Chewy',w:400},{n:'Luckiest Guy',w:400},{n:'Sniglet',w:800},{n:'Coiny',w:400},{n:'Rubik',w:900},{n:'Modak',w:400}];
+const FONTS = [{n:'Fredoka',w:700,g:'b'},{n:'Baloo 2',l:'Baloo',w:800,g:'b'},{n:'Titan One',l:'Titan',w:400,g:'b'},{n:'Lilita One',l:'Lilita',w:400,g:'b'},{n:'Chewy',w:400,g:'b'},{n:'Luckiest Guy',w:400,g:'b'},{n:'Sniglet',w:800,g:'b'},{n:'Coiny',w:400,g:'b'},{n:'Rubik',w:900,g:'b'},{n:'Modak',w:400,g:'b'},
+  {n:'Orbitron',w:900,g:'m'},{n:'Russo One',l:'Russo',w:400,g:'m'},{n:'Audiowide',w:400,g:'m'},{n:'Black Ops One',l:'Black Ops',w:400,g:'m'},{n:'Bungee',w:400,g:'m'},{n:'Bowlby One',l:'Bowlby',w:400,g:'m'},{n:'Metal Mania',w:400,g:'m'},{n:'New Rocker',w:400,g:'m'},
+  {n:'Comfortaa',w:700,g:'n'},{n:'Righteous',w:400,g:'n'},{n:'Tilt Neon',w:400,g:'n'},{n:'Pacifico',w:400,g:'n'},{n:'Yellowtail',w:400,g:'n'},{n:'Lobster',w:400,g:'n'}];
 const SLIDERS = [
   {k:'bubble',l:'Bubbliness',min:0,max:100,v:80,u:'%'},
   {k:'shine',l:'Shininess',min:0,max:100,v:75,u:'%'},
   {k:'spacing',l:'Letter spacing',min:-10,max:30,v:-4,u:'%'},
+  {k:'slant',l:'Slant',min:0,max:30,v:0,u:'°'},
+  {k:'bars',l:'Colour bars (0 is smooth)',min:0,max:10,v:0,u:''},
+  {k:'gaps',l:'Gap size (0 is no gaps)',min:0,max:10,v:4,u:''},
   {k:'wobble',l:'Wobble',min:0,max:100,v:0,u:'%'},
   {k:'bulge',l:'Bulge',min:0,max:100,v:100,u:'%'},
   {k:'outline',l:'Outline',min:0,max:24,v:9,u:''},
@@ -231,40 +241,85 @@ const WAVES = {
   zigzag: x => 1 - 4*Math.abs((((x+.25)%1)+1)%1 - .5)
 };
 const PRESETS = [
-  {n:'Bubblegum',mode:'solid',c1:'#ff4fa3',c2:'#ffb3d9',oc:'#5a1145',bg:'#ffe14d'},
-  {n:'Ocean',mode:'fade',c1:'#1fa8ff',c2:'#19e3b1',oc:'#0b2e59',bg:'#fff1d6'},
-  {n:'Lemonade',mode:'solid',c1:'#ffd21f',c2:'#fff27a',oc:'#b33d0b',bg:'#3b2a7a'},
-  {n:'Grape soda',mode:'fade',c1:'#8f5bff',c2:'#ff5fd2',oc:'#250b4a',bg:'#c9f6ff'},
-  {n:'Rainbow',mode:'rainbow',c1:'#ff4fa3',c2:'#ffb3d9',oc:'#22163a',bg:'#ffffff'}
+  {n:'Bubblegum',s:'bubble',mode:'solid',c1:'#ff4fa3',c2:'#ffb3d9',oc:'#5a1145',bg:'#ffe14d'},
+  {n:'Ocean',s:'bubble',mode:'fade',c1:'#1fa8ff',c2:'#19e3b1',oc:'#0b2e59',bg:'#fff1d6'},
+  {n:'Lemonade',s:'bubble',mode:'solid',c1:'#ffd21f',c2:'#fff27a',oc:'#b33d0b',bg:'#3b2a7a'},
+  {n:'Grape soda',s:'bubble',mode:'fade',c1:'#8f5bff',c2:'#ff5fd2',oc:'#250b4a',bg:'#c9f6ff'},
+  {n:'Rainbow',s:'bubble',mode:'rainbow',c1:'#ff4fa3',c2:'#ffb3d9',oc:'#22163a',bg:'#ffffff'},
+  /* metal: m1-m3 are the sky the chrome reflects, top down to the horizon; m4-m6 the ground under it, horizon down to the bottom */
+  {n:'Chrome',s:'metal',m:['#1d3fb8','#5b8cff','#e8f0ff','#3a1d08','#9a5a2a','#f2dcc0'],bars:0,oc:'#05060f',bg:'#1a0b3d'},
+  {n:'Synthwave',s:'metal',m:['#00e5ff','#ff3fd0','#ffd1f4','#2a0b6b','#ff2e88','#ffb347'],bars:0,oc:'#12002b',bg:'#0d0221'},
+  {n:'Sunset',s:'metal',m:['#3b0a6b','#ff5e3a','#ffd36b','#14002e','#7a1a7a','#ff6fb0'],bars:0,oc:'#14002e',bg:'#1b0633'},
+  {n:'Red under',s:'metal',m:['#1b2a6b','#8fa8ff','#ffffff','#3a0000','#d1121b','#ff8a3d'],bars:0,oc:'#000000',bg:'#111111'},
+  {n:'Blue bars',s:'metal',m:['#001a66','#2f6bff','#cfe3ff','#001033','#0b5fd1','#7ad0ff'],bars:5,oc:'#000a26',bg:'#000000'},
+  {n:'Laser blue',s:'metal',m:['#0a2a8a','#36d6ff','#e6fbff','#050a3a','#1d4fd0','#9be8ff'],bars:0,oc:'#1d3f9e',bg:'#000000'},
+  {n:'Greys',s:'metal',m:['#2b2e33','#8c939c','#f4f6f8','#0d0e10','#4a4f57','#c4c9d0'],bars:4,oc:'#000000',bg:'#3a3d42'},
+  {n:'Steel',s:'metal',m:['#5d6670','#c9d2de','#ffffff','#111317','#3a3f47','#aab2bd'],bars:0,oc:'#000000',bg:'#6e0b0b'},
+  {n:'Gold',s:'metal',m:['#b35c00','#ffc23d','#fff6c8','#3a1800','#8a4a00','#ffd98a'],bars:0,oc:'#170900',bg:'#101014'},
+  {n:'Ruby',s:'metal',m:['#5a0010','#ff3355','#ffe0e6','#1a0005','#8a0a1e','#ff9aa8'],bars:0,oc:'#1a0005',bg:'#f4e9d8'},
+  {n:'Toxic',s:'metal',m:['#0a3d0a','#3dff6a','#eaffd0','#102000','#4a7a00','#d4ff3d'],bars:3,oc:'#051a00','bg':'#1d0b2e'},
+  /* neon: c1 is the tube colour (Solid, Two-tone and Rainbow work on it); n2 only colours the preset swatch */
+  {n:'Pink & cyan',s:'neon',mode:'solid',c1:'#ff2bd6',c2:'#30e8ff',n2:'#30e8ff',oc:'#000000',bg:'#0b0614'},
+  {n:'Motel red',s:'neon',mode:'solid',c1:'#ff2a2a',c2:'#ff8a2a',n2:'#ff4a3a',oc:'#000000',bg:'#140707'},
+  {n:'Miami',s:'neon',mode:'fade',c1:'#ff4fa3',c2:'#3dfcff',n2:'#ffffff',oc:'#000000',bg:'#140a24'},
+  {n:'Lime',s:'neon',mode:'solid',c1:'#a6ff00',c2:'#ffe600',n2:'#ffe600',oc:'#000000',bg:'#071006'},
+  {n:'Ice',s:'neon',mode:'solid',c1:'#2fa8ff',c2:'#ffffff',n2:'#e8f6ff',oc:'#000000',bg:'#020814'},
+  {n:'Rainbow tubes',s:'neon',mode:'rainbow',c1:'#ff2bd6',c2:'#30e8ff',n2:'#ffffff',oc:'#000000',bg:'#0a0a0f'},
+  {n:'Brick wall',s:'neon',mode:'solid',c1:'#ff7a1a',c2:'#ff2e6e',n2:'#ff2e6e',oc:'#000000',bg:'#3a1a14'}
 ];
-const DEF = {rev:2,text:'Pop!',font:0,...Object.fromEntries(SLIDERS.map(s=>[s.k,s.v])),...PRESETS[0],transparent:false,flat:false,sc:'#ffffff',lx:-.55,ly:.6,
+/* switching style resets the shape to suit it */
+const STYLE_DEF = {bubble:{slant:0,bubble:80,shine:75,outline:9,spacing:-4}, metal:{slant:12,bubble:45,shine:85,outline:8,spacing:2}, neon:{slant:0,bubble:45,shine:70,outline:8,spacing:8,gaps:4}};
+const GROUP = {bubble:'b', metal:'m', neon:'n'};
+const MK = ['m1','m2','m3','m4','m5','m6'];
+const DEF = {rev:2,text:'Pop!',font:0,style:'bubble',n2:'#30e8ff',...Object.fromEntries(MK.map((k,i)=>[k,PRESETS.find(p=>p.s==='metal').m[i]])),...Object.fromEntries(SLIDERS.map(s=>[s.k,s.v])),...PRESETS[0],transparent:false,flat:false,sc:'#ffffff',lx:-.55,ly:.6,
   anim:false,mWave:'smooth',...Object.fromEntries(MSLIDERS.map(s=>[s.k,s.v])),gifSize:480};
-delete DEF.n;
+delete DEF.n; delete DEF.s;
 let S = {...DEF};
 try{ Object.assign(S, JSON.parse(localStorage.getItem('bubble-letters')||'{}')); }catch(e){}
 if(S.rev !== 2){ S.wobble = 0; S.bulge = 100; S.rev = 2; }
 for(const sl of [...SLIDERS, ...MSLIDERS]){ const v = +S[sl.k]; S[sl.k] = isFinite(v) ? Math.max(sl.min, Math.min(sl.max, v)) : sl.v; }
 if(!WAVES[S.mWave]) S.mWave = 'smooth';
+if(!GROUP[S.style]) S.style = 'bubble';
+S.font = FONTS[+S.font] ? +S.font : 0;
 S.anim = !!S.anim; S.gifSize = +S.gifSize === 800 ? 800 : 480;
 const store = () => { try{ localStorage.setItem('bubble-letters', JSON.stringify(S)); }catch(e){} };
 
 /* ---------- controls ---------- */
-const sliderHTML = s => `<div class="ctl"><label for="s-${s.k}">${s.l}<output id="o-${s.k}"></output></label><input type="range" id="s-${s.k}" min="${s.min}" max="${s.max}" step="${s.step||1}" value="${s.v}"></div>`;
+const sliderHTML = s => `<div class="ctl"><label for="s-${s.k}"><span id="l-${s.k}">${s.l}</span><output id="o-${s.k}"></output></label><input type="range" id="s-${s.k}" min="${s.min}" max="${s.max}" step="${s.step||1}" value="${s.v}"></div>`;
 $('sliders').insertAdjacentHTML('beforeend', SLIDERS.map(sliderHTML).join(''));
 $('msliders').innerHTML = MSLIDERS.map((s,i)=>(i===6?'<p class="sub">Timing</p>':'')+sliderHTML(s)).join('');
-$('presets').innerHTML = PRESETS.map((p,i)=>`<button type="button" data-i="${i}"><span class="sw" style="background:${p.mode==='rainbow'?'conic-gradient(#ff4f6a,#ffd21f,#3ddc84,#1fa8ff,#a35bff,#ff4f6a)':`linear-gradient(135deg,${p.c1} 50%,${p.c2} 0)`}"></span>${p.n}</button>`).join('');
+const swatch = p => p.s==='neon' ? `radial-gradient(circle,${p.n2} 0 22%,${p.bg} 26% 44%,${p.c1} 48% 66%,${p.bg} 70%)` : p.s==='metal' ? `linear-gradient(180deg,${p.m[0]},${p.m[1]},${p.m[2]} 50%,${p.m[3]} 50%,${p.m[4]},${p.m[5]})` : p.mode==='rainbow' ? 'conic-gradient(#ff4f6a,#ffd21f,#3ddc84,#1fa8ff,#a35bff,#ff4f6a)' : `linear-gradient(135deg,${p.c1} 50%,${p.c2} 0)`;
+const renderPresets = () => { $('presets').innerHTML = PRESETS.map((p,i)=>p.s!==S.style?'':`<button type="button" data-i="${i}"><span class="sw" style="background:${swatch(p)}"></span>${p.n}</button>`).join(''); };
+renderPresets();
+$('font').innerHTML = [['b','Bubble'],['m','80s Metal'],['n','Neon']].map(([g,l])=>`<optgroup label="${l}">`+FONTS.map((f,i)=>f.g===g?`<option value="${i}">${f.l||f.n}</option>`:'').join('')+'</optgroup>').join('');
+const isFlat = () => S.flat;
+const applyPreset = p => { if(p.s==='metal'){ MK.forEach((k,i)=>S[k]=p.m[i]); Object.assign(S,{bars:p.bars,oc:p.oc,bg:p.bg}); } else Object.assign(S,{mode:p.mode,c1:p.c1,c2:p.c2,oc:p.oc,bg:p.bg}, p.n2 ? {n2:p.n2} : {}); };
 $('mpresets').innerHTML = MPRESETS.map((p,i)=>`<button type="button" data-i="${i}">${p.n}</button>`).join('');
 const paintRange = el => el.style.setProperty('--p', ((el.value-el.min)/(el.max-el.min)*100)+'%');
 function syncUI(){
   $('txt').value = S.text; $('font').value = S.font;
   for(const s of [...SLIDERS, ...MSLIDERS]){ const el=$('s-'+s.k); el.value=S[s.k]; paintRange(el); $('o-'+s.k).textContent = S[s.k]+s.u; }
-  for(const k of ['c1','c2','oc','bg','sc']) $(k).value = S[k];
-  $('flat').checked = S.flat; $('scw').hidden = !S.flat;
-  $('s-shadow').disabled = S.flat; $('s-shadow').closest('.ctl').classList.toggle('off', S.flat);
+  for(const k of ['c1','c2','oc','bg','sc',...MK]) $(k).value = S[k];
+  const st = S.style, metal = st==='metal', neon = st==='neon', fl = isFlat();
+  for(const b of $('style').children) b.setAttribute('aria-pressed', b.dataset.s===st);
+  $('mode').hidden = metal; $('c1w').hidden = $('c2w').hidden = metal;
+  for(const el of document.querySelectorAll('.mb')) el.hidden = !metal;
+  $('ocw').hidden = neon; $('lightg').hidden = neon;
+  $('s-bars').closest('.ctl').hidden = !metal;
+  $('s-gaps').closest('.ctl').hidden = !neon;
+  $('s-shadow').closest('.ctl').hidden = neon;
+  $('s-bulge').closest('.ctl').hidden = metal || neon;
+  $('flatl').textContent = metal ? 'Flat colours: solid bands of colour and one shine colour' : neon ? 'Flat colours: crisp tubes with no glow' : 'Flat colours: one solid fill and one shine colour';
+  $('l-bubble').textContent = metal ? 'Bevel' : neon ? 'Tube spacing' : 'Bubbliness';
+  $('l-shine').textContent = neon ? 'Glow' : 'Shininess';
+  $('l-outline').textContent = neon ? 'Tube thickness' : 'Outline';
+  $('c1l').textContent = metal ? 'Sky' : neon ? 'Tube' : 'Letters'; $('c2l').textContent = metal ? 'Ground' : 'Fade to';
+  $('flat').checked = S.flat; $('scw').hidden = !fl || neon;
+  $('s-shadow').disabled = fl; $('s-shadow').closest('.ctl').classList.toggle('off', fl);
   for(const b of $('mode').children) b.setAttribute('aria-pressed', b.dataset.m===S.mode);
   for(const b of $('wave').children) b.setAttribute('aria-pressed', b.dataset.w===S.mWave);
-  $('c1w').classList.toggle('off', S.mode==='rainbow');
-  $('c2w').classList.toggle('off', S.mode!=='fade');
+  $('c1w').classList.toggle('off', !metal && S.mode==='rainbow');
+  $('c2w').classList.toggle('off', !metal && S.mode!=='fade');
   $('transparent').checked = S.transparent;
   $('anim').checked = S.anim; $('mbody').hidden = !S.anim; $('saveGif').hidden = !S.anim;
   $('gifsize').value = S.gifSize;
@@ -300,9 +355,9 @@ scene.add(new T.HemisphereLight(0xffffff, 0x8888aa, 0.35));
 const root = new T.Group(); root.scale.setScalar(SCALE); scene.add(root);
 
 /* shared uniforms drive the inflation in the shader, so most sliders never rebuild geometry */
-const U = {uDil:{value:0}, uR:{value:40}, uK:{value:1}, uOw:{value:8}, uBlur:{value:8}, uSoft:{value:20}, uBulge:{value:.3}, uFlat:{value:0}, uGl:{value:.96}, uShine:{value:new T.Color(1,1,1)}, uL:{value:new T.Vector3(0,0,1)}};
+const U = {uDil:{value:0}, uR:{value:40}, uK:{value:1}, uOw:{value:8}, uBlur:{value:8}, uSoft:{value:20}, uBulge:{value:.3}, uFlat:{value:0}, uGl:{value:.96}, uShine:{value:new T.Color(1,1,1)}, uL:{value:new T.Vector3(0,0,1)}, uBev:{value:0}, uMetal:{value:0}, uMShine:{value:1}, uBand:{value:MK.map(()=>new T.Color())}, uBars:{value:0}, uMFlat:{value:0}, uNK:{value:0}, uNT:{value:6}, uNGlow:{value:12}, uNFlat:{value:0}, uNGap:{value:5}};
 /* press: squeeze the part of a letter past a seam back against it, and bulge the squeezed material up and down */
-const VHEAD = `uniform float uDil,uR,uK,uOw,uSoft,uBulge,uSL,uSR,uPL,uPR;attribute float sd;attribute vec2 grd;varying float vS;varying float vD;varying float vC;
+const VHEAD = `uniform float uDil,uR,uK,uOw,uSoft,uBulge,uSL,uSR,uPL,uPR;attribute float sd;attribute vec2 grd;varying float vY;uniform float uBev;varying float vS;varying float vD;varying float vC;
 vec3 pressXY(vec2 p,out float dxs,out float crease){
   float x=p.x;dxs=1.0;
   float a=uSR-uSoft;
@@ -322,12 +377,12 @@ function bodyMat(seam){
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U, seam);
     sh.vertexShader = VHEAD + sh.vertexShader
-      .replace('#include <beginnormal_vertex>', `float s=sd+uDil;vS=s;float c=clamp(s,0.0,uR);float fz=sqrt(max(2.0*uR*c-c*c,1e-3));float fp=s>=uR?0.0:min((uR-c)/fz,9.0)*uK;float dxs,cr;vec3 pp=pressXY(position.xy,dxs,cr);vD=dxs;vC=cr;float puff=1.0+uBulge*0.8*pp.z;fp*=puff;vec3 objectNormal=normalize(vec3(-fp*grd.x/max(dxs,.25),-fp*grd.y,1.0));`)
+      .replace('#include <beginnormal_vertex>', `float s=sd+uDil;vS=s;float c=clamp(s,0.0,uR);float fzR=sqrt(max(2.0*uR*c-c*c,1e-3));float fpR=s>=uR?0.0:min((uR-c)/fzR,9.0);float fz=mix(fzR,c,uBev);float fp=mix(fpR,s>=uR?0.0:1.0,uBev)*uK;float dxs,cr;vec3 pp=pressXY(position.xy,dxs,cr);vD=dxs;vC=cr;vY=pp.y;float puff=1.0+uBulge*0.8*pp.z;fp*=puff;vec3 objectNormal=normalize(vec3(-fp*grd.x/max(dxs,.25),-fp*grd.y,1.0));`)
       .replace('#include <begin_vertex>', `vec3 transformed=vec3(pp.xy,fz*uK*puff);`);
-    sh.fragmentShader = 'varying float vS;varying float vD;varying float vC;uniform float uFlat,uGl;uniform vec3 uShine,uL;\n' + sh.fragmentShader
+    sh.fragmentShader = 'varying float vS;varying float vD;varying float vC;uniform float uFlat,uGl;uniform vec3 uShine,uL;uniform float uMetal,uMShine,uBars,uMFlat;uniform vec3 uBand[6];varying float vY;\n' + sh.fragmentShader
       .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=1.0-0.55*vC;')
       .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif(vD<0.12)discard;'+AA)
-      .replace('#include <output_fragment>', 'diffuseColor.a=aa;\nif(uFlat>0.5){vec3 hv=normalize(uL+normalize(vViewPosition));float g=dot(normalize(normal),hv);float gw=max(fwidth(g),1e-4);outgoingLight=mix(diffuseColor.rgb,uShine,smoothstep(uGl-gw,uGl+gw,g));}\n#include <output_fragment>');
+      .replace('#include <output_fragment>', 'diffuseColor.a=aa;\nif(uFlat>0.5){vec3 hv=normalize(uL+normalize(vViewPosition));float g=dot(normalize(normal),hv);float gw=max(fwidth(g),1e-4);outgoingLight=mix(diffuseColor.rgb,uShine,smoothstep(uGl-gw,uGl+gw,g));}if(uMetal>0.5){vec3 mn=normalize(normal);float mg=vY/140.0-0.47+mn.y*0.9+mn.x*0.12;float mw=max(fwidth(mg),uMFlat>0.5?1e-3:(1.0-uMShine)*0.12+1e-3);float ts=clamp(mg/0.75,0.0,1.0),tg=clamp(-mg/0.85,0.0,1.0);if(uBars>0.5){float nb=max(uBars-1.0,1.0);float fs=ts*uBars;float is=floor(fs);ts=min(is+smoothstep(1.0-fwidth(fs),1.0,fs-is),uBars-1.0)/nb;float fg=tg*uBars;float ig=floor(fg);tg=min(ig+smoothstep(1.0-fwidth(fg),1.0,fg-ig),uBars-1.0)/nb;}vec3 up=ts<0.5?mix(uBand[2],uBand[1],ts*2.0):mix(uBand[1],uBand[0],ts*2.0-1.0);vec3 lo=tg<0.5?mix(uBand[3],uBand[4],tg*2.0):mix(uBand[4],uBand[5],tg*2.0-1.0);vec3 mc=mix(lo,up,smoothstep(-mw,mw,mg));vec3 mhv=normalize(uL+normalize(vViewPosition));float msp=max(dot(mn,mhv),0.0);if(uMFlat>0.5){float mgw=max(fwidth(msp),1e-4);mc=mix(mc,uShine,smoothstep(uGl-mgw,uGl+mgw,msp));}else mc+=vec3(1.0)*pow(msp,90.0)*1.5*uMShine;outgoingLight=mc*diffuseColor.rgb;}\n#include <output_fragment>');
   };
   m.customProgramCacheKey = () => 'body';
   return m;
@@ -345,6 +400,74 @@ function flatMat(kind, seam){
   };
   m.customProgramCacheKey = () => kind;
   return m;
+}
+/* neon: one tube along the letter's outline (so each stroke shows as two parallel lines).
+   Gaps are discs where the tube stops: e is how deep a point sits inside the nearest disc, and folding it into
+   the distance to the tube rounds the tube off into a capped end */
+const NGAPS = 16;
+const NEON_FRAG = `float tw=max(uNT,1.0)*0.5;float d=abs(vS-uNK);float e=0.0;
+for(int i=0;i<${NGAPS};i++){if(float(i)>=uGN)break;e=max(e,uNGap-length(vP-uGP[i].xy));}
+float de=length(vec2(d,max(e,0.0)));float aw=max(fwidth(de),0.3);
+float t=1.0-smoothstep(tw-aw,tw+aw,de);
+vec3 col;float al;
+if(uNFlat>0.5){col=diffuseColor.rgb*t;al=t;}
+else{float hc=1.0-smoothstep(0.0,tw,de);float g=exp(-de/uNGlow)*0.6;col=diffuseColor.rgb*(t+g)+vec3(1.0)*hc*hc*0.6;al=clamp(max(t,g),0.0,1.0);}
+outgoingLight=col;diffuseColor.a=al;`;
+function neonMat(nu){
+  const m = new T.MeshBasicMaterial({color:0xff2bd6, transparent:true, depthWrite:false, depthTest:false});
+  m.blending = T.CustomBlending; m.blendEquation = T.AddEquation; m.blendSrc = T.OneFactor; m.blendDst = T.OneFactor;
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, U, nu);
+    sh.vertexShader = 'attribute float sd;varying float vS;varying vec2 vP;\n' + sh.vertexShader.replace('#include <begin_vertex>', 'vS=sd;vP=position.xy;vec3 transformed=vec3(position.xy,0.0);');
+    sh.fragmentShader = `uniform float uNK,uNT,uNGlow,uNFlat,uNGap,uGN;uniform vec3 uGP[${NGAPS}];varying float vS;varying vec2 vP;\n` + sh.fragmentShader.replace('#include <output_fragment>', NEON_FRAG + '\n#include <output_fragment>');
+  };
+  m.customProgramCacheKey = () => 'neon';
+  return m;
+}
+/* where a neon tube would end: on the tube line at level k, find the tight inward bends (where strokes meet, the
+   level set's curvature div(grad/|grad|) is large and positive), keep the strongest spread-out ones, then give every
+   loop of tube that still has no break one at its far left and far right, as a sign maker splits an O */
+function neonGaps(gl, k){
+  const ck = k.toFixed(1);
+  if(gl.ng[ck]) return gl.ng[ck];
+  const {sd, w, h, ox, oy} = gl.raw, N = w*h;
+  const band = new Uint8Array(N), nx = new Float32Array(N), ny = new Float32Array(N);
+  for(let y=1;y<h-1;y++) for(let x=1;x<w-1;x++){
+    const i = y*w+x, gx = (sd[i+1]-sd[i-1])/2, gy = (sd[i+w]-sd[i-w])/2, l = Math.hypot(gx, gy);
+    if(l > .2){ nx[i] = gx/l; ny[i] = gy/l; }
+    if(Math.abs(sd[i]-k) < 1) band[i] = 1;
+  }
+  const thr = .7/(Math.max(k,0)+4), cand = [];
+  /* a wide stencil: pixel steps in the distance field make small false bends at the tops and sides of round shapes */
+  for(let y=4;y<h-4;y++) for(let x=4;x<w-4;x++){
+    const i = y*w+x; if(!band[i]) continue;
+    const kap = (nx[i+3]-nx[i-3])/6 + (ny[i+3*w]-ny[i-3*w])/6;
+    if(kap > thr) cand.push([kap, x, y, i]);
+  }
+  cand.sort((a,b) => b[0]-a[0]);
+  const pts = [];
+  for(const c of cand){ if(pts.length >= NGAPS) break; if(pts.every(p => (p[0]-c[1])**2 + (p[1]-c[2])**2 > 22*22)) pts.push([c[1], c[2], c[3]]); }
+  /* label the loops of tube */
+  const lab = new Int32Array(N), stack = [];
+  let nl = 0;
+  const loops = [];
+  for(let i=0;i<N;i++){
+    if(!band[i] || lab[i]) continue;
+    nl++; lab[i] = nl; stack.push(i);
+    let size = 0, lo = i, hi = i;
+    while(stack.length){
+      const j = stack.pop(); size++;
+      const jx = j%w; if(jx < lo%w) lo = j; if(jx > hi%w) hi = j;
+      for(const o of [1,-1,w,-w,w+1,w-1,-w+1,-w-1]){ const q = j+o; if(q>=0 && q<N && band[q] && !lab[q]){ lab[q] = nl; stack.push(q); } }
+    }
+    loops.push({id:nl, size, lo, hi});
+  }
+  const has = new Set(pts.map(p => lab[p[2]]));
+  for(const L of loops){
+    if(has.has(L.id) || L.size < 60) continue;
+    for(const j of [L.lo, L.hi]) if(pts.length < NGAPS) pts.push([j%w, Math.floor(j/w), j]);
+  }
+  return gl.ng[ck] = pts.map(p => [p[0]-ox, oy-p[1]]);
 }
 const NONE = 1e5;
 const seamU = () => ({uSL:{value:-NONE}, uSR:{value:NONE}, uPL:{value:0}, uPR:{value:0}});
@@ -374,17 +497,17 @@ function blur(a, w, h){
 const fontCss = fi => `${FONTS[fi].w} ${F}px "${FONTS[fi].n}", "Arial Rounded MT Bold", Nunito, sans-serif`;
 const cache = new Map();
 const cv = document.createElement('canvas'), cx = cv.getContext('2d', {willReadFrequently:true});
-function glyph(ch, fi, step){
-  const key = fi+'|'+ch+'|'+step;
+function glyph(ch, fi, step, sl){
+  const key = fi+'|'+ch+'|'+step+'|'+sl, sk = Math.tan((sl||0)*Math.PI/180);
   if(cache.has(key)) return cache.get(key);
   cx.font = fontCss(fi);
   const m = cx.measureText(ch), adv = m.width;
-  const left = Math.max(0, Math.ceil(m.actualBoundingBoxLeft||0)), right = Math.max(Math.ceil(adv), Math.ceil(m.actualBoundingBoxRight||adv));
   const asc = Math.ceil(Math.max(m.actualBoundingBoxAscent||0, F*.75)), desc = Math.ceil(Math.max(m.actualBoundingBoxDescent||0, F*.2));
+  const left = Math.max(0, Math.ceil(m.actualBoundingBoxLeft||0)) + Math.ceil(desc*sk), right = Math.max(Math.ceil(adv), Math.ceil(m.actualBoundingBoxRight||adv)) + Math.ceil(asc*sk);
   const w = left+right+2*PAD, h = asc+desc+2*PAD;
   cv.width = w; cv.height = h;
   cx.font = fontCss(fi); cx.fillStyle = '#000'; cx.textBaseline = 'alphabetic';
-  cx.fillText(ch, PAD+left, PAD+asc);
+  cx.setTransform(1,0,-sk,1,PAD+left,PAD+asc); cx.fillText(ch, 0, 0); cx.setTransform(1,0,0,1,0,0);
   const px = cx.getImageData(0,0,w,h).data, N = w*h;
   const gin = new Float64Array(N), gout = new Float64Array(N);
   for(let i=0;i<N;i++){ const ins = px[i*4+3] > 127; gin[i] = ins?INF:0; gout[i] = ins?0:INF; }
@@ -416,7 +539,7 @@ function glyph(ch, fi, step){
   geo.boundingSphere = new T.Sphere(new T.Vector3(0,0,0), 1e5);
   let x0 = w, x1 = 0;
   for(let y=0;y<h;y++) for(let x=0;x<w;x++) if(sd[y*w+x] > 0){ if(x<x0) x0=x; if(x>x1) x1=x; }
-  const g = {geo, adv, grid:{sda, nx, ny, step, x0:1-PAD-left, y0:PAD+asc-1}, inkL: x1 ? x0-PAD-left : 0, inkR: x1 ? x1-PAD-left : adv};
+  const g = {geo, adv, raw:{sd, w, h, ox:PAD+left, oy:PAD+asc}, ng:{}, grid:{sda, nx, ny, step, x0:1-PAD-left, y0:PAD+asc-1}, inkL: x1 ? x0-PAD-left : 0, inkR: x1 ? x1-PAD-left : adv};
   cache.set(key, g);
   return g;
 }
@@ -427,7 +550,7 @@ async function build(){
   const id = ++buildId, fi = +S.font;
   try{ await document.fonts.load(fontCss(fi), S.text || 'a'); }catch(e){}
   if(id !== buildId) return;
-  for(const L of letters){ if(L.space) continue; root.remove(L.pivot); for(const m of [L.body, L.outline, L.shadow]) m.material.dispose(); }
+  for(const L of letters){ if(L.space) continue; root.remove(L.pivot); for(const m of [L.body, L.outline, L.shadow, L.neon]) m.material.dispose(); }
   letters = [];
   const chars = [...S.text].filter(c=>c!=='\r');
   const n = chars.filter(c=>c.trim()).length, step = n<=6 ? 2 : n<=14 ? 3 : 4;
@@ -437,12 +560,15 @@ async function build(){
     if(ch === '\n'){ line++; continue; }
     cx.font = fontCss(fi);
     if(!ch.trim()){ letters.push({space:true, adv:cx.measureText(ch).width, line}); continue; }
-    const g = glyph(ch, fi, step);
+    const g = glyph(ch, fi, step, +S.slant);
     const sb = seamU(), so = seamU();
     const body = new T.Mesh(g.geo, bodyMat(sb)), outline = new T.Mesh(g.geo, flatMat('outline', so)), shadow = new T.Mesh(g.geo, flatMat('shadow', so));
-    const pivot = new T.Group(); pivot.add(shadow, outline, body);
+    const r1 = rnd()*2-1, r2 = rnd()*2-1;
+    const nu = {uGP:{value:Array.from({length:NGAPS}, () => new T.Vector3())}, uGN:{value:0}};
+    const neon = new T.Mesh(g.geo, neonMat(nu)); neon.visible = false;
+    const pivot = new T.Group(); pivot.add(shadow, outline, body, neon);
     root.add(pivot);
-    letters.push({ch, adv:g.adv, grid:g.grid, prof:{}, inkL:g.inkL, inkR:g.inkR, sb, so, line, pivot, body, outline, shadow, r1:rnd()*2-1, r2:rnd()*2-1});
+    letters.push({ch, adv:g.adv, grid:g.grid, prof:{}, inkL:g.inkL, inkR:g.inkR, sb, so, line, pivot, body, outline, shadow, neon, nu, gl:g, r1, r2});
   }
   $('status').textContent = '';
   applyLook(); layout(); fit();
@@ -487,7 +613,7 @@ function layout(){
     for(const L of row) if(!L.space){
       L.y0 = -li*F*1.12 + F*.35;
       L.pivot.position.set(L.x + shift + L.adv/2, L.y0, 0);
-      for(const m of [L.body, L.outline]) m.position.set(-L.adv/2, -F*.35, 0);
+      for(const m of [L.body, L.outline, L.neon]) m.position.set(-L.adv/2, -F*.35, 0);
     }
   });
   applyWobble(); seams();
@@ -512,28 +638,44 @@ function aimLight(lx, ly){
 function applyLook(){
   const b = S.bubble/100, sh = S.shine/100, sw = S.shadow/100;
   const bu = 1 - S.bulge/100;
-  U.uDil.value = 2 + 17*b; U.uR.value = (16 + 30*b)*(.7 + 1.1*bu); U.uK.value = .35 + 1.15*bu;
+  const metal = S.style==='metal', fl = isFlat();
+  if(metal){ U.uDil.value = 1 + 5*b; U.uR.value = 3 + 17*b; U.uK.value = 1; }
+  else { U.uDil.value = 2 + 17*b; U.uR.value = (16 + 30*b)*(.7 + 1.1*bu); U.uK.value = .35 + 1.15*bu; }
+  U.uBev.value = U.uMetal.value = metal ? 1 : 0; U.uMShine.value = sh;
+  MK.forEach((k,i) => U.uBand.value[i].set(S[k]).convertSRGBToLinear());
+  U.uMFlat.value = metal && fl ? 1 : 0; U.uBars.value = +S.bars || (metal && fl ? 3 : 0);
   U.uOw.value = +S.outline;
   U.uBlur.value = 4 + 10*sw;
   U.uSoft.value = 16; U.uBulge.value = 0;
+  if(S.style==='neon'){
+    const k = 10 - 20*b, tw = 1.5 + S.outline*.5;
+    U.uNK.value = k; U.uNT.value = tw; U.uNGlow.value = 3 + 14*sh; U.uNFlat.value = fl ? 1 : 0;
+    U.uNGap.value = tw/2 + 1 + S.gaps*1.3;
+    for(const L of letters) if(!L.space){
+      const gp = S.gaps > 0 ? neonGaps(L.gl, k) : [];
+      gp.forEach((q,i) => L.nu.uGP.value[i].set(q[0], q[1], 0)); L.nu.uGN.value = gp.length;
+    }
+    U.uDil.value = -k + tw/2 + 4; U.uOw.value = 0;
+  }
   const oc = new T.Color(S.oc).convertSRGBToLinear();
   const vis = letters.filter(L=>!L.space), n = vis.length;
   const c1 = new T.Color(S.c1), c2 = new T.Color(S.c2);
   vis.forEach((L,i) => {
     const m = L.body.material, t = n>1 ? i/(n-1) : 0;
-    if(S.mode==='rainbow') m.color.setHSL((i/Math.max(n,1)*.85 + .95) % 1, .9, .58);
+    if(metal) m.color.set(0xffffff);
+    else if(S.mode==='rainbow') m.color.setHSL((i/Math.max(n,1)*.85 + .95) % 1, .9, .58);
     else if(S.mode==='fade') m.color.copy(c1).lerp(c2, t);
     else m.color.copy(c1);
     L.hsl = m.color.getHSL({h:0,s:0,l:0});
     m.color.convertSRGBToLinear();
     L.baseCol = m.color.clone();
     m.roughness = .62 - .4*sh; m.clearcoat = sh; m.clearcoatRoughness = .5 - .45*sh; m.envMapIntensity = .5 + 1.1*sh;
-    L.shadow.visible = sw > 0 && !S.flat;
+    L.shadow.visible = sw > 0 && !fl;
     L.outline.material.color.copy(oc); L.shadow.material.opacity = .5*sw;
   });
   seams();
   aimLight(S.lx, S.ly);
-  U.uFlat.value = S.flat ? 1 : 0; U.uGl.value = .992 - .07*sh;
+  U.uFlat.value = fl && !metal ? 1 : 0; U.uGl.value = .992 - .07*sh;
   U.uShine.value.set(S.sc).convertSRGBToLinear();
 }
 let fitD = 10;
@@ -586,7 +728,13 @@ function draw(){
   const vis = letters.filter(L=>!L.space);
   animate();
   renderer.clear(true,true,true);
-  for(const L of vis){ L.shadow.visible = S.shadow>0 && !S.flat; L.outline.visible = false; L.body.visible = false; }
+  if(S.style==='neon'){
+    for(const L of vis){ L.shadow.visible = L.outline.visible = L.body.visible = false; L.neon.visible = true; L.neon.material.color.copy(L.body.material.color); }
+    renderer.render(scene, camera);
+    for(const L of vis) L.neon.visible = false;
+    return;
+  }
+  for(const L of vis){ L.shadow.visible = S.shadow>0 && !isFlat(); L.outline.visible = false; L.body.visible = false; }
   renderer.render(scene, camera);
   for(const L of vis) L.shadow.visible = false;
   for(const L of vis){
@@ -768,6 +916,7 @@ $('txt').addEventListener('input', e => { grow(); S.text = e.target.value; store
 $('font').addEventListener('change', e => { S.font = +e.target.value; store(); build(); });
 for(const s of SLIDERS) $('s-'+s.k).addEventListener('input', e => {
   S[s.k] = +e.target.value; paintRange(e.target); $('o-'+s.k).textContent = S[s.k]+s.u; store();
+  if(s.k==='slant'){ clearTimeout(tBuild); tBuild = setTimeout(build, 120); return; }
   if(s.k==='spacing'||s.k==='wobble'){ layout(); fit(); } else { applyLook(); if(s.k==='bubble'||s.k==='outline'){ layout(); fit(); } }
 });
 for(const s of MSLIDERS) $('s-'+s.k).addEventListener('input', e => {
@@ -779,9 +928,16 @@ $('mpresets').addEventListener('click', e => { const b = e.target.closest('butto
 $('play').addEventListener('click', () => { playing = !playing; syncPlay(); });
 $('gifsize').addEventListener('change', e => { S.gifSize = +e.target.value; store(); });
 $('flat').addEventListener('change', e => { S.flat = e.target.checked; store(); syncUI(); applyLook(); });
-for(const k of ['c1','c2','oc','bg','sc']) $(k).addEventListener('input', e => { S[k] = e.target.value; store(); syncUI(); applyLook(); });
+for(const k of ['c1','c2','oc','bg','sc',...MK]) $(k).addEventListener('input', e => { S[k] = e.target.value; store(); syncUI(); applyLook(); });
+$('style').addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b || b.dataset.s===S.style) return;
+  const st = b.dataset.s, p = PRESETS.find(p=>p.s===st), g = GROUP[st];
+  Object.assign(S, STYLE_DEF[st], {style:st}); applyPreset(p);
+  if(FONTS[S.font].g !== g) S.font = FONTS.findIndex(f=>f.g===g);
+  store(); renderPresets(); syncUI(); build();
+});
 $('mode').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; S.mode = b.dataset.m; store(); syncUI(); applyLook(); });
-$('presets').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; const p = PRESETS[b.dataset.i]; Object.assign(S, {mode:p.mode,c1:p.c1,c2:p.c2,oc:p.oc,bg:p.bg}); store(); syncUI(); applyLook(); });
+$('presets').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; applyPreset(PRESETS[b.dataset.i]); store(); syncUI(); applyLook(); });
 const setLight = (x, y) => { const d = Math.hypot(x, y); if(d > 1){ x /= d; y /= d; } S.lx = +x.toFixed(3); S.ly = +y.toFixed(3); store(); syncUI(); applyLook(); };
 const pad = $('pad');
 let padDrag = false;
@@ -792,7 +948,7 @@ pad.addEventListener('pointerup', () => padDrag = false);
 pad.addEventListener('pointercancel', () => padDrag = false);
 pad.addEventListener('keydown', e => { const k = {ArrowLeft:[-.1,0],ArrowRight:[.1,0],ArrowUp:[0,.1],ArrowDown:[0,-.1]}[e.key]; if(k){ e.preventDefault(); setLight(S.lx+k[0], S.ly+k[1]); } });
 $('transparent').addEventListener('change', e => { S.transparent = e.target.checked; store(); syncUI(); });
-$('reset').addEventListener('click', () => { const t = S.text; S = {...DEF, text:t}; store(); syncUI(); tx = ty = 0; phase = 0; build(); toast('Settings reset.'); });
+$('reset').addEventListener('click', () => { const t = S.text; S = {...DEF, text:t}; store(); renderPresets(); syncUI(); tx = ty = 0; phase = 0; build(); toast('Settings reset.'); });
 
 build();
 }
